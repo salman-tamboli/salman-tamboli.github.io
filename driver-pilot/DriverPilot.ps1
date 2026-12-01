@@ -9,19 +9,33 @@
       * Downloads and installs the drivers you tick, one by one, with a log.
       * Creates a System Restore point before installing (optional).
       * Backs up all third-party drivers to a folder and restores them later.
+      * Compares every offered driver with the installed one and never
+        pre-selects a driver that is older or the same (no silent downgrades).
+      * Hide drivers you never want offered again (and unhide them later).
+      * Optional weekly background check that tells you when updates exist.
+      * Keeps an install history and a log file of every session.
 
     Run DriverPilot.cmd (it asks for administrator rights, which driver
     installation requires).
+
+    Command line:
+      DriverPilot.ps1             open the app
+      DriverPilot.ps1 -CheckOnly  check quietly and pop up only if something is found
 #>
+param(
+    [switch]$CheckOnly
+)
+
+$ScriptPath = $PSCommandPath
 
 #region ---- Elevation ---------------------------------------------------------
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     try {
-        Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList @(
-            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden',
-            '-File', "`"$PSCommandPath`""
-        )
+        $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden',
+                      '-File', "`"$ScriptPath`"")
+        if ($CheckOnly) { $relaunch += '-CheckOnly' }
+        Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $relaunch
     } catch {
         Write-Host 'DriverPilot needs administrator rights to install drivers.' -ForegroundColor Yellow
     }
@@ -48,7 +62,9 @@ namespace DriverPilot {
         public string CurrentVersion { get; set; }
         public string CurrentDate { get; set; }
         public string NewDriver { get; set; }
+        public string NewVersion { get; set; }
         public string NewDate { get; set; }
+        public string Comparison { get; set; }
         public string Manufacturer { get; set; }
         public string Size { get; set; }
         public string Kind { get; set; }
@@ -71,6 +87,12 @@ namespace DriverPilot {
         public string DeviceID { get; set; }
         public bool HasProblem { get; set; }
     }
+    public class HistoryRow {
+        public string Date { get; set; }
+        public string Device { get; set; }
+        public string Driver { get; set; }
+        public string Result { get; set; }
+    }
 }
 '@
 }
@@ -80,23 +102,43 @@ namespace DriverPilot {
 # All slow work (WMI, Windows Update, pnputil) runs in one dedicated background
 # runspace so the window never freezes. ReuseThread keeps the Windows Update COM
 # objects on one thread between "check" and "install".
-$Sync = [hashtable]::Synchronized(@{
-    Log     = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
-    Updates = @{}
-    Cancel  = $false
-})
+$DataDir = Join-Path $env:LOCALAPPDATA 'DriverPilot'
+$LogDir  = Join-Path $DataDir 'Logs'
+New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
 
-$Worker = [runspacefactory]::CreateRunspace()
-$Worker.ApartmentState = 'STA'
-$Worker.ThreadOptions  = 'ReuseThread'
-$Worker.Open()
-$Worker.SessionStateProxy.SetVariable('Sync', $Sync)
+$Sync = [hashtable]::Synchronized(@{
+    Log         = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
+    Updates     = @{}
+    Cancel      = $false
+    LogFile     = Join-Path $LogDir ('DriverPilot_{0:yyyyMMdd_HHmmss}{1}.log' -f (Get-Date), $(if ($CheckOnly) { '_scheduled' } else { '' }))
+    HistoryFile = Join-Path $DataDir 'history.csv'
+})
 
 $WorkerInit = {
     $ErrorActionPreference = 'Stop'
 
     function Write-PilotLog([string]$Message) {
-        $Sync.Log.Enqueue(('[{0:HH:mm:ss}] {1}' -f (Get-Date), $Message))
+        $line = '[{0:HH:mm:ss}] {1}' -f (Get-Date), $Message
+        $Sync.Log.Enqueue($line)
+        try { Add-Content -Path $Sync.LogFile -Value $line -Encoding UTF8 } catch {}
+    }
+
+    # SDI-style comparison of an offered driver with the installed one.
+    # Returns Newer, Older, Same or Unknown.
+    function Compare-PilotDriver($CurrentVersion, $CurrentDate, $NewVersion, $NewDate) {
+        $cv = $null; $nv = $null
+        if ($CurrentVersion -and $NewVersion -and
+            [version]::TryParse("$CurrentVersion", [ref]$cv) -and [version]::TryParse("$NewVersion", [ref]$nv)) {
+            if ($nv -gt $cv) { return 'Newer' }
+            if ($nv -lt $cv) { return 'Older' }
+            return 'Same'
+        }
+        if ($CurrentDate -is [datetime] -and $NewDate -is [datetime]) {
+            if ($NewDate.Date -gt $CurrentDate.Date) { return 'Newer' }
+            if ($NewDate.Date -lt $CurrentDate.Date) { return 'Older' }
+            return 'Same'
+        }
+        return 'Unknown'
     }
 
     function Format-PilotDate($Value) {
@@ -174,6 +216,7 @@ $WorkerInit = {
                 Manufacturer  = $e.Manufacturer
                 DriverVersion = if ($drv) { $drv.DriverVersion } else { '' }
                 DriverDate    = if ($drv) { Format-PilotDate $drv.DriverDate } else { '' }
+                DriverDateValue = if ($drv) { $drv.DriverDate } else { $null }
                 Provider      = if ($drv) { $drv.DriverProviderName } else { '' }
                 InfName       = if ($drv) { $drv.InfName } else { '' }
                 Signed        = if ($drv -and $drv.IsSigned) { 'Yes' } elseif ($drv) { 'No' } else { '' }
@@ -217,6 +260,16 @@ $WorkerInit = {
             $device = $null
             if ($u.DriverHardwareID) { $device = $inv.HardwareLookup["$($u.DriverHardwareID)".ToUpperInvariant()] }
 
+            # Windows Update driver titles end with the version, e.g. "Intel - Display - 31.0.101.5186".
+            $newVersion = ''
+            if ("$($u.Title)" -match '(\d+(\.\d+){1,3})\s*$') { $newVersion = $Matches[1] }
+
+            $comparison = 'Unknown'
+            if ($device -and $device.HasProblem) { $comparison = 'Missing' }
+            elseif ($device -and $device.DriverVersion) {
+                $comparison = Compare-PilotDriver $device.DriverVersion $device.DriverDateValue $newVersion $u.DriverVerDate
+            }
+
             $rows.Add([pscustomobject]@{
                 UpdateID       = $id
                 Device         = if ($device) { $device.Name } elseif ($u.DriverModel) { $u.DriverModel } else { $u.Title }
@@ -224,11 +277,13 @@ $WorkerInit = {
                 CurrentVersion = if ($device -and $device.DriverVersion) { $device.DriverVersion } elseif ($device) { 'Not installed' } else { '' }
                 CurrentDate    = if ($device) { $device.DriverDate } else { '' }
                 NewDriver      = $u.Title
+                NewVersion     = $newVersion
                 NewDate        = Format-PilotDate $u.DriverVerDate
                 Manufacturer   = $u.DriverManufacturer
                 Size           = Format-PilotSize $u.MaxDownloadSize
                 Kind           = if ($u.BrowseOnly) { 'Optional' } else { 'Recommended' }
                 Missing        = [bool]($device -and $device.HasProblem)
+                Comparison     = $comparison
             })
         }
         Write-PilotLog ("Windows Update offers {0} driver update(s)." -f $rows.Count)
@@ -309,8 +364,53 @@ $WorkerInit = {
                 $results[$id] = 'Error: ' + $_.Exception.Message
                 Write-PilotLog ('    ' + $results[$id])
             }
+            Add-PilotHistory -Device $u.DriverModel -Driver $u.Title -Result $results[$id]
         }
         return [pscustomobject]@{ Results = $results; RebootRequired = $reboot }
+    }
+
+    function Add-PilotHistory([string]$Device, [string]$Driver, [string]$Result) {
+        try {
+            [pscustomobject]@{
+                Date   = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+                Device = $Device
+                Driver = $Driver
+                Result = $Result
+            } | Export-Csv -Path $Sync.HistoryFile -Append -NoTypeInformation -Encoding UTF8
+        } catch { Write-PilotLog "Could not write history: $($_.Exception.Message)" }
+    }
+
+    # Like SDI's "ignore" list: Windows Update stops offering hidden drivers.
+    function Hide-PilotDriverUpdates([string[]]$UpdateIds) {
+        $n = 0
+        foreach ($id in $UpdateIds) {
+            $u = $Sync.Updates[$id]
+            if ($u) {
+                $u.IsHidden = $true
+                $n++
+                Write-PilotLog "Hidden: $($u.Title)"
+                Add-PilotHistory -Device $u.DriverModel -Driver $u.Title -Result 'Hidden'
+            }
+        }
+        return $n
+    }
+
+    function Show-PilotHiddenUpdates {
+        Write-PilotLog 'Looking for hidden driver updates...'
+        $session = New-Object -ComObject Microsoft.Update.Session
+        $session.ClientApplicationID = 'DriverPilot'
+        $searcher = $session.CreateUpdateSearcher()
+        $searcher.ServerSelection = 2
+        $searcher.Online = $true
+        $result = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=1")
+        $n = 0
+        foreach ($u in $result.Updates) {
+            $u.IsHidden = $false
+            $n++
+            Write-PilotLog "Unhidden: $($u.Title)"
+        }
+        Write-PilotLog "$n hidden driver(s) will be offered again. Click 'Scan now' to see them."
+        return $n
     }
 
     function Backup-PilotDrivers([string]$ParentFolder) {
@@ -340,6 +440,34 @@ $WorkerInit = {
         return $LASTEXITCODE
     }
 }
+
+#region ---- Scheduled / quiet check (-CheckOnly) -------------------------------
+if ($CheckOnly) {
+    . ([scriptblock]::Create($WorkerInit.ToString()))
+    try {
+        $r = Find-PilotDriverUpdates
+        $useful   = @($r.Updates | Where-Object { $_.Comparison -notin 'Older', 'Same' -and ($_.Kind -eq 'Recommended' -or $_.Missing -or $_.Comparison -eq 'Newer') })
+        $problems = @($r.Devices | Where-Object HasProblem).Count
+        if ($useful.Count -gt 0 -or $problems -gt 0) {
+            $msg = "DriverPilot found {0} driver update(s) and {1} device(s) with driver problems.`n`nOpen DriverPilot now?" -f $useful.Count, $problems
+            $ans = [System.Windows.MessageBox]::Show($msg, 'DriverPilot', 'YesNo', 'Information')
+            if ($ans -eq 'Yes') {
+                Start-Process -FilePath 'powershell.exe' -ArgumentList @(
+                    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$ScriptPath`"")
+            }
+        }
+    } catch {
+        Write-PilotLog "Scheduled check failed: $($_.Exception.Message)"
+    }
+    exit
+}
+#endregion
+
+$Worker = [runspacefactory]::CreateRunspace()
+$Worker.ApartmentState = 'STA'
+$Worker.ThreadOptions  = 'ReuseThread'
+$Worker.Open()
+$Worker.SessionStateProxy.SetVariable('Sync', $Sync)
 
 $init = [powershell]::Create()
 $init.Runspace = $Worker
@@ -399,13 +527,24 @@ $init.Dispose()
         <Button x:Name="BtnInstall" Content="Update selected" Style="{StaticResource Primary}" IsEnabled="False"/>
         <Button x:Name="BtnSelectAll" Content="Select all"/>
         <Button x:Name="BtnSelectNone" Content="Select none"/>
+        <Button x:Name="BtnHide" Content="Hide selected" ToolTip="Windows Update will stop offering the ticked drivers"/>
+        <Button x:Name="BtnUnhide" Content="Unhide all" ToolTip="Offer previously hidden drivers again"/>
         <Button x:Name="BtnRestorePoint" Content="Create restore point"/>
         <Button x:Name="BtnBackup" Content="Back up drivers"/>
-        <Button x:Name="BtnRestore" Content="Restore drivers"/>
+        <Button x:Name="BtnRestore" Content="Restore / install from folder"
+                ToolTip="Install drivers from a DriverPilot backup or any folder of .inf drivers"/>
+        <Button x:Name="BtnExport" Content="Export report"/>
         <Button x:Name="BtnDevMgr" Content="Device Manager"/>
+      </WrapPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#D8DEE4" BorderThickness="0,0,0,1" Padding="16,6">
+      <WrapPanel>
         <CheckBox x:Name="ChkRestorePoint" Content="Create restore point before updating" IsChecked="True"
-                  VerticalAlignment="Center" Margin="8,0,16,0"/>
-        <CheckBox x:Name="ChkOptional" Content="Show optional drivers" IsChecked="True" VerticalAlignment="Center"/>
+                  VerticalAlignment="Center" Margin="0,0,20,0"/>
+        <CheckBox x:Name="ChkOptional" Content="Show optional drivers" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0"/>
+        <CheckBox x:Name="ChkOlder" Content="Show drivers that are older or the same as installed" IsChecked="False"
+                  VerticalAlignment="Center" Margin="0,0,20,0"/>
+        <CheckBox x:Name="ChkSchedule" Content="Check weekly and tell me (Mondays 12:00)" VerticalAlignment="Center"/>
       </WrapPanel>
     </Border>
 
@@ -430,10 +569,11 @@ $init.Dispose()
             </DataGridTemplateColumn>
             <DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="2*" IsReadOnly="True"/>
             <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="90" IsReadOnly="True"/>
-            <DataGridTextColumn Header="Current version" Binding="{Binding CurrentVersion}" Width="120" IsReadOnly="True"/>
-            <DataGridTextColumn Header="Current date" Binding="{Binding CurrentDate}" Width="95" IsReadOnly="True"/>
-            <DataGridTextColumn Header="New driver" Binding="{Binding NewDriver}" Width="3*" IsReadOnly="True"/>
+            <DataGridTextColumn Header="Installed version" Binding="{Binding CurrentVersion}" Width="120" IsReadOnly="True"/>
+            <DataGridTextColumn Header="Installed date" Binding="{Binding CurrentDate}" Width="95" IsReadOnly="True"/>
+            <DataGridTextColumn Header="New version" Binding="{Binding NewVersion}" Width="120" IsReadOnly="True"/>
             <DataGridTextColumn Header="New date" Binding="{Binding NewDate}" Width="95" IsReadOnly="True"/>
+            <DataGridTextColumn Header="New driver" Binding="{Binding NewDriver}" Width="2.5*" IsReadOnly="True"/>
             <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="75" IsReadOnly="True"/>
             <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="95" IsReadOnly="True"/>
             <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="1.5*" IsReadOnly="True"/>
@@ -459,6 +599,22 @@ $init.Dispose()
           </DataGrid>
         </DockPanel>
       </TabItem>
+      <TabItem Header="  History  ">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,6,0,8">
+            <Button x:Name="BtnOpenLogs" Content="Open logs folder"/>
+            <TextBlock Text="Every driver DriverPilot installed or hid, newest first." VerticalAlignment="Center" Foreground="#57606A"/>
+          </StackPanel>
+          <DataGrid x:Name="GridHistory" IsReadOnly="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="130"/>
+              <DataGridTextColumn Header="Device" Binding="{Binding Device}" Width="1.5*"/>
+              <DataGridTextColumn Header="Driver" Binding="{Binding Driver}" Width="3*"/>
+              <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="1.5*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="  Activity log  ">
         <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
@@ -472,9 +628,13 @@ $Window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader
 $ui = @{}
 foreach ($n in 'Summary','BtnScan','BtnInstall','BtnSelectAll','BtnSelectNone','BtnRestorePoint','BtnBackup',
                'BtnRestore','BtnDevMgr','ChkRestorePoint','ChkOptional','Progress','StatusText','Tabs',
-               'GridUpdates','GridDevices','ChkProblemsOnly','LogBox') {
+               'GridUpdates','GridDevices','ChkProblemsOnly','LogBox','BtnHide','BtnUnhide','BtnExport',
+               'ChkOlder','ChkSchedule','GridHistory','BtnOpenLogs') {
     $ui[$n] = $Window.FindName($n)
 }
+$HistoryRows = New-Object 'System.Collections.ObjectModel.ObservableCollection[DriverPilot.HistoryRow]'
+$ui.GridHistory.ItemsSource = $HistoryRows
+$ScheduledTaskName = 'DriverPilot weekly check'
 
 $UpdateRows = New-Object 'System.Collections.ObjectModel.ObservableCollection[DriverPilot.UpdateRow]'
 $AllUpdateRows = New-Object System.Collections.Generic.List[DriverPilot.UpdateRow]
@@ -488,7 +648,7 @@ $ui.GridDevices.ItemsSource = $DeviceRows
 $script:Task = $null
 
 function Set-Busy([bool]$Busy, [string]$Text) {
-    foreach ($b in 'BtnScan','BtnInstall','BtnRestorePoint','BtnBackup','BtnRestore','BtnSelectAll','BtnSelectNone') {
+    foreach ($b in 'BtnScan','BtnInstall','BtnRestorePoint','BtnBackup','BtnRestore','BtnSelectAll','BtnSelectNone','BtnHide','BtnUnhide','BtnExport') {
         $ui[$b].IsEnabled = -not $Busy
     }
     if (-not $Busy) { $ui.BtnInstall.IsEnabled = ($UpdateRows.Count -gt 0) }
@@ -514,7 +674,9 @@ function Show-Message([string]$Text, [string]$Icon = 'Information') {
 function Update-Filters {
     $UpdateRows.Clear()
     foreach ($r in $AllUpdateRows) {
-        if ($ui.ChkOptional.IsChecked -or $r.Kind -ne 'Optional') { $UpdateRows.Add($r) }
+        $showKind  = $ui.ChkOptional.IsChecked -or $r.Kind -ne 'Optional'
+        $showOlder = $ui.ChkOlder.IsChecked -or ($r.Comparison -ne 'Older' -and $r.Comparison -ne 'Same')
+        if ($showKind -and $showOlder) { $UpdateRows.Add($r) }
     }
     $DeviceRows.Clear()
     foreach ($d in $AllDeviceRows) {
@@ -589,16 +751,21 @@ $ui.BtnScan.Add_Click({
         $AllUpdateRows.Clear()
         foreach ($u in ($r.Updates | Sort-Object Kind, Device)) {
             $row = New-Object DriverPilot.UpdateRow
-            foreach ($p in 'UpdateID','Device','DeviceClass','CurrentVersion','CurrentDate','NewDriver','NewDate','Manufacturer','Size','Kind') {
+            foreach ($p in 'UpdateID','Device','DeviceClass','CurrentVersion','CurrentDate','NewDriver','NewVersion','NewDate','Manufacturer','Size','Kind','Comparison') {
                 $row.$p = [string]$u.$p
             }
-            $row.Status   = if ($u.Missing) { 'Fixes a missing/broken driver' } else { 'Update available' }
-            $row.Selected = ($u.Kind -eq 'Recommended') -or [bool]$u.Missing
+            switch ($u.Comparison) {
+                'Missing' { $row.Status = 'Fixes a missing/broken driver'; $row.Selected = $true }
+                'Newer'   { $row.Status = 'Newer than installed';          $row.Selected = ($u.Kind -eq 'Recommended') }
+                'Older'   { $row.Status = 'OLDER than installed - skip';   $row.Selected = $false }
+                'Same'    { $row.Status = 'Same as installed';             $row.Selected = $false }
+                default   { $row.Status = 'Update available';              $row.Selected = ($u.Kind -eq 'Recommended') }
+            }
             $AllUpdateRows.Add($row)
         }
         Update-Filters
         $ui.Tabs.SelectedIndex = 0
-        if ($AllUpdateRows.Count -eq 0) {
+        if ($UpdateRows.Count -eq 0) {
             Show-Message 'Your drivers are up to date according to Windows Update.'
         }
     }
@@ -622,6 +789,7 @@ $ui.BtnInstall.Add_Click({
                 if ($row.Status -like 'Installed*') { $row.Selected = $false }
             }
         }
+        Import-PilotHistory
         if ($r.RebootRequired) {
             if ([System.Windows.MessageBox]::Show($Window, 'Some drivers need a restart to finish installing. Restart now?',
                     'DriverPilot', 'YesNo', 'Question') -eq 'Yes') {
@@ -669,11 +837,95 @@ $ui.BtnRestore.Add_Click({
     Start-PilotTask 'Restoring drivers...' 'param($f) Restore-PilotDrivers -Folder $f' @($folder) {
         param($code)
         Show-Message 'Driver restore finished. Check the Activity log, then restart your PC.'
-        $ui.Tabs.SelectedIndex = 2
+        $ui.Tabs.SelectedIndex = 3
     }
 })
 
 $ui.BtnDevMgr.Add_Click({ Start-Process devmgmt.msc })
+$ui.ChkOlder.Add_Click({ Update-Filters })
+
+$ui.BtnHide.Add_Click({
+    $chosen = @($UpdateRows | Where-Object Selected)
+    if ($chosen.Count -eq 0) { Show-Message 'Tick the drivers you want to hide.'; return }
+    $msg = "Hide {0} driver(s)? Windows Update and DriverPilot will stop offering them until you click 'Unhide all'." -f $chosen.Count
+    if ([System.Windows.MessageBox]::Show($Window, $msg, 'DriverPilot', 'YesNo', 'Question') -ne 'Yes') { return }
+    $ids = [string[]]@($chosen | ForEach-Object UpdateID)
+    $script:PendingHide = $chosen
+    Start-PilotTask 'Hiding drivers...' 'param($ids) Hide-PilotDriverUpdates -UpdateIds $ids' @(,$ids) {
+        param($n)
+        foreach ($c in $script:PendingHide) { [void]$AllUpdateRows.Remove($c) }
+        $script:PendingHide = $null
+        Update-Filters
+        Import-PilotHistory
+    }
+})
+
+$ui.BtnUnhide.Add_Click({
+    Start-PilotTask 'Unhiding drivers...' 'Show-PilotHiddenUpdates' @() {
+        param($n)
+        Show-Message ("{0} hidden driver(s) will be offered again. Click 'Scan now' to see them." -f [int]$n)
+    }
+})
+
+$ui.BtnExport.Add_Click({
+    if ($AllDeviceRows.Count -eq 0) { Show-Message "Click 'Scan now' first."; return }
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Filter = 'CSV file (*.csv)|*.csv'
+    $dlg.FileName = 'DriverPilot_{0}_{1:yyyyMMdd}.csv' -f $env:COMPUTERNAME, (Get-Date)
+    if (-not $dlg.ShowDialog($Window)) { return }
+    try {
+        $AllDeviceRows | Select-Object Name, DeviceClass, Manufacturer, DriverVersion, DriverDate, Provider, InfName, Signed, Status, DeviceID |
+            Export-Csv -Path $dlg.FileName -NoTypeInformation -Encoding UTF8
+        $updatesFile = [IO.Path]::ChangeExtension($dlg.FileName, $null).TrimEnd('.') + '_updates.csv'
+        $AllUpdateRows | Select-Object Device, DeviceClass, CurrentVersion, CurrentDate, NewVersion, NewDate, NewDriver, Kind, Size, Status |
+            Export-Csv -Path $updatesFile -NoTypeInformation -Encoding UTF8
+        Show-Message "Saved:`n$($dlg.FileName)`n$updatesFile"
+    } catch { Show-Message $_.Exception.Message 'Error' }
+})
+
+$ui.BtnOpenLogs.Add_Click({ Start-Process explorer.exe -ArgumentList "`"$LogDir`"" })
+
+function Import-PilotHistory {
+    $HistoryRows.Clear()
+    if (-not (Test-Path $Sync.HistoryFile)) { return }
+    try {
+        $items = @(Import-Csv -Path $Sync.HistoryFile)
+        [array]::Reverse($items)
+        foreach ($h in ($items | Select-Object -First 500)) {
+            $row = New-Object DriverPilot.HistoryRow
+            $row.Date = $h.Date; $row.Device = $h.Device; $row.Driver = $h.Driver; $row.Result = $h.Result
+            $HistoryRows.Add($row)
+        }
+    } catch {}
+}
+
+# Weekly background check (idea from TheCHARIITH/DriverUpdate). Runs as the
+# signed-in user with admin rights so it can show a pop-up when it finds something.
+function Set-PilotSchedule([bool]$Enable) {
+    if ($Enable) {
+        $action    = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"{0}`" -CheckOnly" -f $ScriptPath)
+        $trigger   = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At '12:00'
+        $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
+        $settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable
+        Register-ScheduledTask -TaskName $ScheduledTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    } else {
+        Unregister-ScheduledTask -TaskName $ScheduledTaskName -Confirm:$false -ErrorAction SilentlyContinue
+    }
+}
+
+$ui.ChkSchedule.IsChecked = [bool](Get-ScheduledTask -TaskName $ScheduledTaskName -ErrorAction SilentlyContinue)
+$ui.ChkSchedule.Add_Click({
+    $want = [bool]$ui.ChkSchedule.IsChecked
+    try {
+        Set-PilotSchedule $want
+        if ($want) { Show-Message "Weekly check turned on. If you move the DriverPilot folder, turn this off and on again." }
+    } catch {
+        $ui.ChkSchedule.IsChecked = -not $want
+        Show-Message "Could not change the scheduled check: $($_.Exception.Message)" 'Error'
+    }
+})
+
+Import-PilotHistory
 
 $Window.Add_Closing({
     param($s, $e)

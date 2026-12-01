@@ -12,9 +12,19 @@ PowerShell script with a normal Windows interface.
 | Find newer drivers | Searches Microsoft's online Windows Update driver catalog, including *optional* drivers that Windows does not install on its own |
 | One-click update | Downloads and installs every ticked driver, one at a time, with a status for each |
 | Safety restore point | Creates a System Restore point before installing (can be turned off) |
+| No accidental downgrades | Compares each offered driver's version and date with the installed one. Drivers that are older or the same are hidden and never ticked |
+| Hide / unhide drivers | Tells Windows Update to stop offering drivers you don't want, and can bring them back |
 | Back up drivers | Exports all third-party drivers plus a `device-list.csv` to a folder you choose |
-| Restore drivers | Reinstalls drivers from a backup folder (useful after reinstalling Windows) |
+| Restore / install from folder | Installs drivers from a backup or any folder of `.inf` drivers, for example one downloaded from your PC maker |
+| Weekly check | Optional scheduled task that checks quietly every Monday and pops up only when it finds something |
+| History and logs | History tab of every driver installed or hidden, plus a log file per session in `%LOCALAPPDATA%\DriverPilot` |
+| Export report | Saves the device list and available updates as CSV files |
 | Activity log | Shows every step and every error |
+
+Ideas borrowed from [Snappy Driver Installer](https://github.com/gtumanyan/SDI): the
+newer/older comparison, the ignore list and installing from a driver folder. Ideas borrowed from
+[TheCHARIITH/DriverUpdate](https://github.com/TheCHARIITH/DriverUpdate): the scheduled check, the
+quiet command-line mode and the history.
 
 All drivers come from Microsoft's Windows Update service, so they are signed and approved for
 your hardware. Unlike commercial driver updaters, DriverPilot does not use a third-party driver
@@ -36,6 +46,16 @@ Tip: run **Back up drivers** once onto a USB stick before making big changes.
 - Windows 10 (1607 or newer) or Windows 11
 - Windows PowerShell 5.1 (built into Windows)
 - Administrator rights and an internet connection (for update checks)
+
+## Command line
+
+```
+powershell -ExecutionPolicy Bypass -File DriverPilot.ps1             # open the app
+powershell -ExecutionPolicy Bypass -File DriverPilot.ps1 -CheckOnly  # quiet check, pop-up only if something is found
+```
+
+The weekly check runs `-CheckOnly`. If you move the DriverPilot folder, untick and re-tick
+**Check weekly** so the scheduled task points to the new place.
 
 ## Notes and limits
 
