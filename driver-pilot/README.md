@@ -30,21 +30,23 @@ database.
 
 ## Install (recommended)
 
-1. Copy the `driver-pilot` folder to the Windows PC.
-2. If you downloaded it from the internet, select all the files, right-click, choose
-   **Properties**, tick **Unblock** and click **OK**.
-3. Double-click **`Install.cmd`** and click **Yes** on the administrator prompt.
-4. Open **DriverPilot** from the Start menu or the Desktop shortcut. It asks for administrator
-   rights each time, because installing drivers needs them.
+1. Download **`DriverPilot-Setup.exe`** (in the `dist` folder).
+2. Double-click it. If Windows shows **"Windows protected your PC"**, click **More info**, then
+   **Run anyway** (this appears because the setup file is not code-signed).
+3. Click **Yes** on the administrator prompt, then **Next** / **Install** / **Finish**.
+4. Open **DriverPilot** from the Start menu, Windows search, or the Desktop icon. It asks for
+   administrator rights each time, because installing drivers needs them.
 
-The installer copies DriverPilot to `C:\Program Files\DriverPilot`, a folder only administrators
-can change, so no other program can tamper with the app it runs as administrator. After
-installing you can delete the downloaded folder.
+Setup installs DriverPilot to `C:\Program Files\DriverPilot`, a folder only administrators can
+change, so no other program can tamper with the app it runs as administrator.
 
 To remove it: **Settings > Apps > Installed apps > DriverPilot > Uninstall**. This deletes the app,
 its logs and history, but keeps driver backups you saved elsewhere and drivers it installed.
 
-To update to a newer version, run the new `Install.cmd`; it replaces the old files.
+To update to a newer version, run the new `DriverPilot-Setup.exe`; it replaces the old files.
+
+You can check the download is intact with the SHA-256 hash in `DriverPilot-Setup.exe.sha256`:
+`Get-FileHash .\DriverPilot-Setup.exe` in PowerShell.
 
 ## Using it
 
@@ -63,7 +65,7 @@ changed by programs without admin rights. Installing is the safer choice.
 
 ## Requirements
 
-- Windows 10 (1607 or newer) or Windows 11
+- 64-bit Windows 10 (1607 or newer) or Windows 11
 - Windows PowerShell 5.1 (built into Windows)
 - Administrator rights and an internet connection (for update checks)
 
@@ -77,3 +79,9 @@ changed by programs without admin rights. Installing is the safer choice.
   than the ones on Windows Update.
 - To undo a bad driver, use Device Manager (right-click the device, then **Properties**,
   **Driver**, **Roll Back Driver**) or use the restore point.
+
+## Building the setup yourself
+
+On Linux (or WSL) with `mono-mcs`, `libmono-system-windows-forms4.0-cil` and `nsis` installed, run
+`build/build.sh`. It compiles the small `DriverPilot.exe` launcher (`build/Launcher.cs`) and the
+installer (`build/installer.nsi`) into `dist/`.

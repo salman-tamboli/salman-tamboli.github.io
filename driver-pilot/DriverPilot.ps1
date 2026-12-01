@@ -15,12 +15,12 @@
       * Keeps an install history and a log file of every session.
       * Only runs when you open it - there is no background or scheduled task.
 
-    Install it with Install.cmd (adds Start menu / Desktop shortcuts and an
-    Apps & features entry), or run DriverPilot.cmd for a portable session.
+    Install it with DriverPilot-Setup.exe (adds Start menu / Desktop shortcuts and
+    an Installed apps entry), or run DriverPilot.cmd for a portable session.
     Either way it asks for administrator rights, which driver installation requires.
 #>
 
-$AppVersion = '1.2.0'
+$AppVersion = '1.3.0'
 $ScriptPath = $PSCommandPath
 
 #region ---- Elevation ---------------------------------------------------------
@@ -923,7 +923,7 @@ function Test-PilotLocationIsProtected([string]$Path) {
 $script:LocationWarning = $null
 try {
     if (-not (Test-PilotLocationIsProtected $ScriptPath)) {
-        $script:LocationWarning = "DriverPilot is running from a folder that programs without admin rights can change:`n$(Split-Path -Parent $ScriptPath)`n`nFor safety, close it and run Install.cmd, then open DriverPilot from the Start menu or Desktop."
+        $script:LocationWarning = "DriverPilot is running from a folder that programs without admin rights can change:`n$(Split-Path -Parent $ScriptPath)`n`nFor safety, close it and install DriverPilot with DriverPilot-Setup.exe, then open it from the Start menu or Desktop."
     }
 } catch {}
 
