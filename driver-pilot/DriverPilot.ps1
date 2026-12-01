@@ -12,20 +12,15 @@
       * Compares every offered driver with the installed one and never
         pre-selects a driver that is older or the same (no silent downgrades).
       * Hide drivers you never want offered again (and unhide them later).
-      * Optional weekly background check that tells you when updates exist.
       * Keeps an install history and a log file of every session.
+      * Only runs when you open it - there is no background or scheduled task.
 
-    Run DriverPilot.cmd (it asks for administrator rights, which driver
-    installation requires).
-
-    Command line:
-      DriverPilot.ps1             open the app
-      DriverPilot.ps1 -CheckOnly  check quietly and pop up only if something is found
+    Install it with Install.cmd (adds Start menu / Desktop shortcuts and an
+    Apps & features entry), or run DriverPilot.cmd for a portable session.
+    Either way it asks for administrator rights, which driver installation requires.
 #>
-param(
-    [switch]$CheckOnly
-)
 
+$AppVersion = '1.2.0'
 $ScriptPath = $PSCommandPath
 
 #region ---- Elevation ---------------------------------------------------------
@@ -34,7 +29,6 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     try {
         $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden',
                       '-File', "`"$ScriptPath`"")
-        if ($CheckOnly) { $relaunch += '-CheckOnly' }
         Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $relaunch
     } catch {
         Write-Host 'DriverPilot needs administrator rights to install drivers.' -ForegroundColor Yellow
@@ -102,15 +96,39 @@ namespace DriverPilot {
 # All slow work (WMI, Windows Update, pnputil) runs in one dedicated background
 # runspace so the window never freezes. ReuseThread keeps the Windows Update COM
 # objects on one thread between "check" and "install".
-$DataDir = Join-Path $env:LOCALAPPDATA 'DriverPilot'
+#
+# Logs and history live under Program Files, which only administrators can
+# change. (The old %LOCALAPPDATA% location could be swapped for a folder link
+# by non-admin programs, redirecting the elevated writes.)
+function New-PilotProtectedDirectory([string]$Path) {
+    $root = [IO.Path]::GetFullPath($env:ProgramFiles).TrimEnd('\')
+    $full = [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    if (-not $full.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to use data folder outside Program Files: $full"
+    }
+    $current = $root
+    foreach ($part in $full.Substring($root.Length + 1).Split('\')) {
+        $current = Join-Path $current $part
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Refusing to use '$current': it is a file or a folder link, not a normal folder."
+            }
+        } else {
+            New-Item -ItemType Directory -Path $current | Out-Null
+        }
+    }
+}
+
+$DataDir = Join-Path $env:ProgramFiles 'DriverPilot\Data'
 $LogDir  = Join-Path $DataDir 'Logs'
-New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+New-PilotProtectedDirectory $LogDir
 
 $Sync = [hashtable]::Synchronized(@{
     Log         = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
     Updates     = @{}
     Cancel      = $false
-    LogFile     = Join-Path $LogDir ('DriverPilot_{0:yyyyMMdd_HHmmss}{1}.log' -f (Get-Date), $(if ($CheckOnly) { '_scheduled' } else { '' }))
+    LogFile     = Join-Path $LogDir ('DriverPilot_{0:yyyyMMdd_HHmmss}.log' -f (Get-Date))
     HistoryFile = Join-Path $DataDir 'history.csv'
 })
 
@@ -441,28 +459,6 @@ $WorkerInit = {
     }
 }
 
-#region ---- Scheduled / quiet check (-CheckOnly) -------------------------------
-if ($CheckOnly) {
-    . ([scriptblock]::Create($WorkerInit.ToString()))
-    try {
-        $r = Find-PilotDriverUpdates
-        $useful   = @($r.Updates | Where-Object { $_.Comparison -notin 'Older', 'Same' -and ($_.Kind -eq 'Recommended' -or $_.Missing -or $_.Comparison -eq 'Newer') })
-        $problems = @($r.Devices | Where-Object HasProblem).Count
-        if ($useful.Count -gt 0 -or $problems -gt 0) {
-            $msg = "DriverPilot found {0} driver update(s) and {1} device(s) with driver problems.`n`nOpen DriverPilot now?" -f $useful.Count, $problems
-            $ans = [System.Windows.MessageBox]::Show($msg, 'DriverPilot', 'YesNo', 'Information')
-            if ($ans -eq 'Yes') {
-                Start-Process -FilePath 'powershell.exe' -ArgumentList @(
-                    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', "`"$ScriptPath`"")
-            }
-        }
-    } catch {
-        Write-PilotLog "Scheduled check failed: $($_.Exception.Message)"
-    }
-    exit
-}
-#endregion
-
 $Worker = [runspacefactory]::CreateRunspace()
 $Worker.ApartmentState = 'STA'
 $Worker.ThreadOptions  = 'ReuseThread'
@@ -544,7 +540,6 @@ $init.Dispose()
         <CheckBox x:Name="ChkOptional" Content="Show optional drivers" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0"/>
         <CheckBox x:Name="ChkOlder" Content="Show drivers that are older or the same as installed" IsChecked="False"
                   VerticalAlignment="Center" Margin="0,0,20,0"/>
-        <CheckBox x:Name="ChkSchedule" Content="Check weekly and tell me (Mondays 12:00)" VerticalAlignment="Center"/>
       </WrapPanel>
     </Border>
 
@@ -629,12 +624,11 @@ $ui = @{}
 foreach ($n in 'Summary','BtnScan','BtnInstall','BtnSelectAll','BtnSelectNone','BtnRestorePoint','BtnBackup',
                'BtnRestore','BtnDevMgr','ChkRestorePoint','ChkOptional','Progress','StatusText','Tabs',
                'GridUpdates','GridDevices','ChkProblemsOnly','LogBox','BtnHide','BtnUnhide','BtnExport',
-               'ChkOlder','ChkSchedule','GridHistory','BtnOpenLogs') {
+               'ChkOlder','GridHistory','BtnOpenLogs') {
     $ui[$n] = $Window.FindName($n)
 }
 $HistoryRows = New-Object 'System.Collections.ObjectModel.ObservableCollection[DriverPilot.HistoryRow]'
 $ui.GridHistory.ItemsSource = $HistoryRows
-$ScheduledTaskName = 'DriverPilot weekly check'
 
 $UpdateRows = New-Object 'System.Collections.ObjectModel.ObservableCollection[DriverPilot.UpdateRow]'
 $AllUpdateRows = New-Object System.Collections.Generic.List[DriverPilot.UpdateRow]
@@ -899,30 +893,43 @@ function Import-PilotHistory {
     } catch {}
 }
 
-# Weekly background check (idea from TheCHARIITH/DriverUpdate). Runs as the
-# signed-in user with admin rights so it can show a pop-up when it finds something.
-function Set-PilotSchedule([bool]$Enable) {
-    if ($Enable) {
-        $action    = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"{0}`" -CheckOnly" -f $ScriptPath)
-        $trigger   = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At '12:00'
-        $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
-        $settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable
-        Register-ScheduledTask -TaskName $ScheduledTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-    } else {
-        Unregister-ScheduledTask -TaskName $ScheduledTaskName -Confirm:$false -ErrorAction SilentlyContinue
+# Earlier versions could register a weekly scheduled task. DriverPilot now only
+# runs when you open it, so remove that task if it is still there.
+try {
+    if (Get-ScheduledTask -TaskName 'DriverPilot weekly check' -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName 'DriverPilot weekly check' -Confirm:$false
     }
+} catch {}
+
+# Warn when the script runs from a folder that non-admin programs can change,
+# because the elevated app would run whatever code is placed there.
+function Test-PilotLocationIsProtected([string]$Path) {
+    $trusted = @('S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    $writeMask = 0x2 -bor 0x4 -bor 0x40 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x40000000 -bor 0x10000000
+    foreach ($target in @($Path, (Split-Path -Parent $Path))) {
+        $acl = Get-Acl -LiteralPath $target
+        foreach ($rule in $acl.Access) {
+            if ($rule.AccessControlType -ne 'Allow') { continue }
+            if ($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) { continue }
+            if (([int]$rule.FileSystemRights -band $writeMask) -eq 0) { continue }
+            $sid = $null
+            try { $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } catch {}
+            if ($sid -notin $trusted) { return $false }
+        }
+    }
+    return $true
 }
 
-$ui.ChkSchedule.IsChecked = [bool](Get-ScheduledTask -TaskName $ScheduledTaskName -ErrorAction SilentlyContinue)
-$ui.ChkSchedule.Add_Click({
-    $want = [bool]$ui.ChkSchedule.IsChecked
-    try {
-        Set-PilotSchedule $want
-        if ($want) { Show-Message "Weekly check turned on. If you move the DriverPilot folder, turn this off and on again." }
-    } catch {
-        $ui.ChkSchedule.IsChecked = -not $want
-        Show-Message "Could not change the scheduled check: $($_.Exception.Message)" 'Error'
+$script:LocationWarning = $null
+try {
+    if (-not (Test-PilotLocationIsProtected $ScriptPath)) {
+        $script:LocationWarning = "DriverPilot is running from a folder that programs without admin rights can change:`n$(Split-Path -Parent $ScriptPath)`n`nFor safety, close it and run Install.cmd, then open DriverPilot from the Start menu or Desktop."
     }
+} catch {}
+
+$Window.Title = "DriverPilot $AppVersion - Driver Updater"
+$Window.Add_ContentRendered({
+    if ($script:LocationWarning) { Show-Message $script:LocationWarning 'Warning' }
 })
 
 Import-PilotHistory
