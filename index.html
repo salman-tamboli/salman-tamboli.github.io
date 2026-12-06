@@ -135,7 +135,7 @@ button{font:inherit;color:inherit}
 .has-cursor .cur,.has-cursor .cur-d,.has-cursor .cur-l{display:block}
 .cur{width:var(--cs,40px);height:var(--cs,40px);margin:calc(var(--cs,40px) / -2) 0 0 calc(var(--cs,40px) / -2);border-radius:50%;border:1.5px solid #fff;mix-blend-mode:difference;transition:width .35s var(--ease),height .35s var(--ease),margin .35s var(--ease),background .3s,opacity .3s,border-style .3s}
 .cur.hot{--cs:64px;background:#fff}
-.cur.lens{--cs:220px;border-width:1px;border-style:dashed;opacity:.55}
+.cur.lens{--cs:10px;opacity:0}
 .cur.lab{--cs:0px;opacity:0}
 .cur-d{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;mix-blend-mode:difference;transition:opacity .3s}
 .cur-l{transition:opacity .3s}
@@ -697,7 +697,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
 
   /* ---------- WebGL halftone portrait: back layer (with background) and front cut-out layer ---------- */
   const FS = `precision highp float;
-  uniform vec2 uRes; uniform vec4 uRect; uniform sampler2D uTex; uniform float uIntro,uDim,uDpr,uMa,uCut; uniform vec2 uMouse; uniform vec3 uBg;
+  uniform vec2 uRes; uniform vec4 uRect; uniform sampler2D uTex; uniform float uIntro,uDim,uDpr,uMa,uCut,uDuo; uniform vec2 uMouse; uniform vec3 uBg;
   float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
   vec3 grade(vec3 c){ float l=dot(c,vec3(.299,.587,.114)); vec3 tint=mix(vec3(.2,.3,.31),vec3(1.,.9,.74),l); return mix(mix(vec3(l),c,.86),tint*l*1.35,.14); }
   vec4 photo(vec2 px){ vec2 uv=(px-uRect.xy)/uRect.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return vec4(0.);
@@ -705,7 +705,6 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   void main(){
     vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr;
     vec2 d=px-uMouse; float R=150.; float lens=uMa*exp(-dot(d,d)/(2.*R*R));
-    px-=d*lens*.28;
     float t=uIntro; float cell=mix(46.,5.,t);
     mat2 rot=mat2(.966,-.259,.259,.966);
     vec2 g=rot*px; vec2 id=floor(g/cell); vec2 f=fract(g/cell)-.5; vec2 cc=(id+.5)*cell*rot;
@@ -714,10 +713,13 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     float rad=mix(.18,.52,1.-lum*.75)*grow+.02;
     float dm=smoothstep(rad,rad-.08,length(f))*cs.a;
     vec4 fine=photo(px);
-    float fc=4.*(1.+lens*1.5); vec2 ff=fract(rot*px/fc)-.5; float fl=dot(fine.rgb,vec3(.299,.587,.114));
+    float fc=4.; vec2 ff=fract(rot*px/fc)-.5; float fl=dot(fine.rgb,vec3(.299,.587,.114));
     fine.rgb*=1.-.16*smoothstep(.32,.18,length(ff)-(.5-fl)*.25);
     float k=smoothstep(.55,1.,t);
-    vec3 glow=vec3(.95,.7,.23)*lens*.06;
+    /* colour spotlight: two-tone portrait, the cursor paints natural colour back in with a gold edge */
+    vec3 duo=mix(vec3(.11,.16,.16),vec3(.97,.94,.87),smoothstep(.06,.85,fl));
+    fine.rgb=mix(fine.rgb,duo,uDuo*(1.-smoothstep(.1,.55,lens)));
+    vec3 glow=vec3(.95,.7,.23)*smoothstep(.08,.13,lens)*smoothstep(.22,.14,lens)*.32;
     if(uCut>.5){
       float a=mix(dm,fine.a,k);
       vec3 c=mix(cs.rgb,fine.rgb,k)+glow;
@@ -740,7 +742,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), g.STATIC_DRAW);
     const loc = g.getAttribLocation(prog,'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);
-    const U = {}; ['uRes','uRect','uTex','uIntro','uDim','uDpr','uMa','uMouse','uBg','uCut'].forEach(n => U[n] = g.getUniformLocation(prog,n));
+    const U = {}; ['uRes','uRect','uTex','uIntro','uDim','uDpr','uMa','uMouse','uBg','uCut','uDuo'].forEach(n => U[n] = g.getUniformLocation(prog,n));
     g.bindTexture(g.TEXTURE_2D, g.createTexture());
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(([a,b]) => g.texParameteri(g.TEXTURE_2D,a,b));
@@ -941,7 +943,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
 
   /* ---------- frame loop ---------- */
-  let st = null, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false, lastY = scrollY, vy = 0;
+  let st = null, duo = 0, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false, lastY = scrollY, vy = 0;
   function frame(now){
     if (lenis) lenis.raf(now);
     if (introOn && !reduce){ if (!t0) t0 = now; intro = Math.min(1, (now - t0) / 2400); }
@@ -960,7 +962,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     shade.style.setProperty('--shade', st.shade.toFixed(3));
     const fo = clamp(1 - scrollY / (vh * .4));
     front.style.opacity = fo; giant.style.setProperty('--go', clamp(1 - scrollY / (vh * .45)).toFixed(3));
-    sx += (mx - sx) * .14; sy += (my - sy) * .14; ma += (maT * (1 - st.dim * 2.5) - ma) * .06;
+    sx += (mx - sx) * .14; sy += (my - sy) * .14; ma += (maT * clamp(1 - st.dim * 10) - ma) * .06;
     cx += (mx - cx) * .3; cy += (my - cy) * .3;
     const sy0 = lastY; lastY = scrollY;
     const vel = lenis ? lenis.velocity : (scrollY - sy0);
@@ -972,12 +974,13 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
       if (Math.abs(vel) > .5) cursorState();
     }
     railTick();
+    duo += ((useCursor ? 1 : 0) * clamp(1 - st.dim * 10) - duo) * .08;
     gls.forEach((o, i) => {
       if (i === 1 && fo <= 0) return;
       const g = o.g, U = o.U;
       g.uniform2f(U.uRes, o.cv.width, o.cv.height); g.uniform1f(U.uDpr, dpr);
       g.uniform4f(U.uRect, x, y, w, h); g.uniform1f(U.uIntro, ie);
-      g.uniform1f(U.uDim, st.dim); g.uniform2f(U.uMouse, sx, sy); g.uniform1f(U.uMa, Math.max(0, ma));
+      g.uniform1f(U.uDim, st.dim); g.uniform2f(U.uMouse, sx, sy); g.uniform1f(U.uMa, Math.max(0, ma)); g.uniform1f(U.uDuo, duo);
       if (i === 1){ g.clearColor(0,0,0,0); g.clear(g.COLOR_BUFFER_BIT); }
       g.drawArrays(g.TRIANGLES, 0, 3);
     });
