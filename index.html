@@ -130,16 +130,32 @@ button{font:inherit;color:inherit}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .shade{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:var(--shade,0);background:linear-gradient(90deg,rgba(30,41,40,0) 30%,rgba(30,41,40,.78) 58%,rgba(30,41,40,.92))}
 
-/* ---------- cursor ---------- */
-.cur,.cur-d{position:fixed;left:0;top:0;z-index:180;pointer-events:none;border-radius:50%;display:none}
-.has-cursor .cur,.has-cursor .cur-d{display:grid}
-.cur{width:40px;height:40px;margin:-20px 0 0 -20px;border:1.5px solid rgba(243,178,58,.8);place-items:center;transition:width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease),background .3s,border-color .3s}
-.cur span{font-size:12px;font-weight:600;color:var(--slate);opacity:0;transition:opacity .2s}
-.cur.hot{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(243,178,58,.16);border-color:transparent}
-.cur.drag{width:72px;height:72px;margin:-36px 0 0 -36px;background:var(--marigold);border-color:transparent}
-.cur.drag span{opacity:1}
-.cur-d{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--marigold)}
+/* ---------- cursor: ring (blends with what's under it), dot, label bubble ---------- */
+.cur,.cur-d,.cur-l{position:fixed;left:0;top:0;z-index:180;pointer-events:none;display:none}
+.has-cursor .cur,.has-cursor .cur-d,.has-cursor .cur-l{display:block}
+.cur{width:var(--cs,40px);height:var(--cs,40px);margin:calc(var(--cs,40px) / -2) 0 0 calc(var(--cs,40px) / -2);border-radius:50%;border:1.5px solid #fff;mix-blend-mode:difference;transition:width .35s var(--ease),height .35s var(--ease),margin .35s var(--ease),background .3s,opacity .3s,border-style .3s}
+.cur.hot{--cs:64px;background:#fff}
+.cur.lens{--cs:220px;border-width:1px;border-style:dashed;opacity:.55}
+.cur.lab{--cs:0px;opacity:0}
+.cur-d{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;mix-blend-mode:difference;transition:opacity .3s}
+.cur-l{transition:opacity .3s}
+.cur-l span{display:block;transform:translate(-50%,-50%) scale(0);padding:10px 16px;border-radius:999px;background:var(--marigold);color:var(--slate);font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px rgba(20,30,30,.3);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.cur-l.on span{transform:translate(-50%,-50%) scale(1)}
+.cur-out .cur,.cur-out .cur-d,.cur-out .cur-l{opacity:0}
 .has-cursor,.has-cursor a,.has-cursor button{cursor:none}
+
+/* ---------- section rail ---------- */
+.rail{position:fixed;right:clamp(10px,1.6vw,24px);top:50%;transform:translateY(-50%);z-index:41;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity .8s var(--ease)}
+.go .rail{opacity:1}
+.rail::before{content:"";position:absolute;right:13px;top:18px;bottom:18px;width:1px;background:rgba(242,239,232,.22)}
+.rail::after{content:"";position:absolute;right:13px;top:18px;width:1px;height:calc((100% - 36px) * var(--rp,0));background:var(--marigold)}
+.rail a{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:12px;height:30px;text-decoration:none;font-size:13px;font-weight:600}
+.rail a span{padding:4px 10px;border-radius:999px;background:rgba(30,41,40,.82);color:var(--chalk);opacity:0;transform:translateX(8px);transition:opacity .3s,transform .3s var(--ease);white-space:nowrap}
+.rail a i{width:27px;height:27px;display:grid;place-items:center;flex:none}
+.rail a i::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--chalk);box-shadow:0 0 0 3px rgba(30,41,40,.35);transition:width .3s,height .3s,background .3s}
+.rail a.on i::before{width:11px;height:11px;background:var(--marigold);box-shadow:0 0 0 4px rgba(243,178,58,.25)}
+.rail a:hover span,.rail a:focus-visible span,.rail a.on.flash span{opacity:1;transform:none}
+.mprog{position:fixed;left:0;right:0;top:0;height:2px;z-index:45;background:var(--marigold);transform-origin:0 50%;transform:scaleX(var(--pp,0));display:none}
 
 /* ---------- header ---------- */
 .top{position:fixed;left:0;right:0;top:0;z-index:40;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px var(--pad);pointer-events:none}
@@ -183,8 +199,13 @@ main>.hero{z-index:auto}
 .fade{opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .go .fade{opacity:1;transform:none}
 .go .fade.d1{transition-delay:.15s}.go .fade.d2{transition-delay:.55s}.go .fade.d3{transition-delay:.75s}
-.cue{position:absolute;z-index:4;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--fog);text-decoration:none}
-.cue i{width:1px;height:34px;background:linear-gradient(var(--chalk),transparent);animation:drip 2.2s var(--ease) infinite}
+.cue{position:absolute;z-index:4;left:0;right:0;bottom:22px;margin:auto;width:max-content;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;background:rgba(30,41,40,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(242,239,232,.16);font-size:14px;font-weight:600;color:var(--chalk);text-decoration:none}
+.cue-o{position:absolute!important;left:0;right:0;bottom:0;height:0;opacity:var(--co,1);transition:opacity .3s}
+.mouse{width:20px;height:30px;border-radius:10px;box-shadow:inset 0 0 0 1.8px var(--chalk);display:flex;justify-content:center;padding-top:6px}
+.mouse i{width:3px;height:7px;border-radius:3px;background:var(--marigold);animation:wheel 1.8s var(--ease) infinite}
+@keyframes wheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(9px);opacity:0}71%{transform:translateY(0);opacity:0}100%{opacity:1}}
+.cue .m{display:none}
+.chev{display:none}
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 /* ---------- résumé ---------- */
@@ -332,7 +353,13 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   .contact{grid-template-columns:1fr;padding-top:10vh}
   .cfig{order:2;margin:0 calc(var(--pad) * -1)}
   .ctext{padding-bottom:0}
-  .cue{display:none}
+  .cue{bottom:14px;padding:6px 14px 6px 10px;font-size:13px}
+  .cue .mouse{display:none}.cue .d{display:none}.cue .m{display:inline}
+  .chev{display:block;width:14px;height:14px;animation:bob 1.6s var(--ease) infinite}
+  @keyframes bob{50%{transform:translateY(-4px)}}
+  .hero{padding-bottom:78px}
+  .rail{display:none}
+  .mprog{display:block}
   .sticker{font-size:16px!important;border-width:2px}
   .stickers .sticker:nth-child(1){left:16%!important;top:30%!important}
   .stickers .sticker:nth-child(2){left:86%!important;top:32%!important}
@@ -398,16 +425,24 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   <div class="layer notes" id="notes">
     <p class="note" style="left:-40%;top:42%">8 years in search
       <svg width="120" height="60" style="left:60%;top:1.3em" viewBox="0 0 120 60"><path d="M4 6C38 0 80 10 112 46M100 44l12 2-3-12"/></svg></p>
-    <p class="note" style="left:108%;top:50%">leads a 13-person team
+    <p class="note" style="left:98%;top:50%">leads a 13-person team
       <svg width="110" height="60" style="left:-62px;top:-46px" viewBox="0 0 110 60"><path d="M58 52C30 50 12 34 6 8M2 20l4-12 9 9"/></svg></p>
   </div>
   <div class="layer stickers" id="stickers">
-    <span class="sticker s-gold" style="left:14%;top:12%;--r:-12deg"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>SEO</span>
-    <span class="sticker s-ink" style="left:86%;top:16%;--r:10deg"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="currentColor"/></svg>AEO</span>
+    <span data-cur="Drag" class="sticker s-gold" style="left:14%;top:12%;--r:-12deg"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>SEO</span>
+    <span data-cur="Drag" class="sticker s-ink" style="left:86%;top:16%;--r:10deg"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="currentColor"/></svg>AEO</span>
   </div>
 </div>
 <div class="grain" aria-hidden="true"></div>
-<div class="cur" id="cur" aria-hidden="true"><span>Drag</span></div><div class="cur-d" id="curD" aria-hidden="true"></div>
+<div class="cur" id="cur" aria-hidden="true"></div><div class="cur-d" id="curD" aria-hidden="true"></div><div class="cur-l" id="curL" aria-hidden="true"><span id="curT"></span></div>
+<div class="mprog" aria-hidden="true"></div>
+<nav class="rail" id="rail" aria-label="Page sections">
+  <a href="#top"><span>Hello</span><i></i></a>
+  <a href="#resume"><span>Résumé</span><i></i></a>
+  <a href="#search"><span>Search</span><i></i></a>
+  <a href="#work"><span>Work</span><i></i></a>
+  <a href="#contact"><span>Contact</span><i></i></a>
+</nav>
 
 <header class="top">
   <a class="who" href="#top"><b>Salman Tamboli</b><span>SEO &amp; AEO specialist, Pune</span></a>
@@ -436,7 +471,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
       <p class="fade d2">I help brands get found on Google and quoted by AI assistants. Eight years in search, now leading a 13-person team as SEO Manager at Digital Arise in Pune.</p>
       <div class="btns fade d3"><a class="pill mag" href="#work">See the work</a><a class="pill ghost mag" href="#contact">Hire me</a></div>
     </div>
-    <a class="cue fade d3" href="#resume">Scroll<i></i></a>
+    <div class="cue-o"><a class="cue fade d3" href="#resume" data-cur="Jump"><span class="mouse" aria-hidden="true"><i></i></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="d">Scroll to explore</span><span class="m">Swipe up</span></a></div>
   </section>
 
   <section class="resume" id="resume" aria-labelledby="resume-h">
@@ -557,10 +592,10 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
           <p class="sub">Completed in November 2026. Each Claude Academy badge has a public verification link. Hover a row to preview it.</p>
           <div class="cred">
             <ul class="rows" id="certs">
-              <li><a href="https://academy.claude.com/verify/761c41895ea1bd0a6bae216771a14700" data-img="cert-claude-code.jpg" style="display:contents"><span class="k">Claude Code in action<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
-              <li><a href="https://academy.claude.com/verify/72d038cc4b94ac42b2d5a416529b6551" data-img="cert-bedrock.jpg" style="display:contents"><span class="k">Claude with Amazon Bedrock<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
-              <li><a href="https://academy.claude.com/verify/b45dd7cd82a992dae3bf7df68456cdb7" data-img="cert-google-cloud.jpg" style="display:contents"><span class="k">Claude on Google Cloud<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
-              <li data-img="cert-forage.jpg" tabindex="0"><span class="k">AI in Action Job Simulation<small>Forage, 14 Nov 2026</small></span><span class="tag">Certificate</span></li>
+              <li><a href="https://academy.claude.com/verify/761c41895ea1bd0a6bae216771a14700" data-cur="Verify" data-img="cert-claude-code.jpg" style="display:contents"><span class="k">Claude Code in action<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
+              <li><a href="https://academy.claude.com/verify/72d038cc4b94ac42b2d5a416529b6551" data-cur="Verify" data-img="cert-bedrock.jpg" style="display:contents"><span class="k">Claude with Amazon Bedrock<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
+              <li><a href="https://academy.claude.com/verify/b45dd7cd82a992dae3bf7df68456cdb7" data-cur="Verify" data-img="cert-google-cloud.jpg" style="display:contents"><span class="k">Claude on Google Cloud<small>Claude Academy, 15 Nov 2026</small></span><span class="tag">Verify</span></a></li>
+              <li data-cur="Preview" data-img="cert-forage.jpg" tabindex="0"><span class="k">AI in Action Job Simulation<small>Forage, 14 Nov 2026</small></span><span class="tag">Certificate</span></li>
             </ul>
             <figure class="peek"><img id="peek" src="cert-claude-code.jpg" alt="Preview of the selected certificate" loading="lazy" width="800" height="600"></figure>
           </div>
@@ -588,9 +623,9 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
       <p class="clock hand" id="clock">Pune, India</p>
       <h2 class="cond" id="contact-h">Let's make your brand the answer.</h2>
       <p>Open to SEO and AEO leadership roles. Email is the fastest way to reach me.</p>
-      <a class="mail" href="mailto:tambolisalman7@gmail.com?subject=Opportunity%20for%20Salman">tambolisalman7@gmail.com</a>
+      <a class="mail" data-cur="Email" href="mailto:tambolisalman7@gmail.com?subject=Opportunity%20for%20Salman">tambolisalman7@gmail.com</a>
       <div class="btns">
-        <button class="pill mag" type="button" id="copy">Copy email</button>
+        <button class="pill mag" type="button" id="copy" data-cur="Copy">Copy email</button>
         <a class="pill ghost mag" href="https://www.linkedin.com/in/salman-tamboli/">LinkedIn</a>
       </div>
       <p class="copied" id="copied" role="status"></p>
@@ -736,25 +771,61 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   });
 
   /* ---------- pointer: lens, cursor, magnets ---------- */
-  let mx = -999, my = -999, sx = -999, sy = -999, ma = 0, maT = 0, cx = -99, cy = -99;
-  const cur = $('cur'), curD = $('curD');
+  let mx = -999, my = -999, sx = -999, sy = -999, ma = 0, maT = 0, cx = -99, cy = -99, overEl = null, down = false;
+  const cur = $('cur'), curD = $('curD'), curL = $('curL'), curT = $('curT');
   const useCursor = finePtr && !reduce;
   if (useCursor) doc.classList.add('has-cursor');
+  const T = k => window.I18N_T ? I18N_T(k) : k;
+  function cursorState(){
+    const el = overEl;
+    const tagged = el && el.closest('[data-cur]');
+    const link = el && el.closest('a,button,[tabindex="0"]');
+    let label = '';
+    if (tagged) label = tagged.dataset.cur;
+    else if (link && link.tagName === 'A' && /^https?:/.test(link.getAttribute('href') || '')) label = 'Open';
+    else if (link && link.closest('.ans,.srcs')) label = 'Jump';
+    if (label){ curT.textContent = T(label); }
+    curL.classList.toggle('on', !!label);
+    cur.classList.toggle('lab', !!label);
+    cur.classList.toggle('hot', !label && !!link);
+    const inPortrait = !label && !link && st && st.dim < .08 && el && !el.closest('p,h1,h2,h3,li,.rail,.top')
+      && mx > cam.x && mx < cam.x + IMG_W * cam.s && my > cam.y && my < cam.y + IMG_H * cam.s * .9;
+    cur.classList.toggle('lens', !!inPortrait);
+  }
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     mx = e.clientX; my = e.clientY; if (sx < -900){ sx = cx = mx; sy = cy = my; } maT = 1;
-    if (useCursor){
-      curD.style.transform = `translate(${mx}px,${my}px)`;
-      const el = e.target.closest ? e.target : null;
-      cur.classList.toggle('drag', !!(el && el.closest('.sticker')));
-      cur.classList.toggle('hot', !!(el && el.closest('a,button,[tabindex="0"]')));
-    }
+    doc.classList.remove('cur-out');
+    if (useCursor){ curD.style.transform = `translate(${mx}px,${my}px)`; overEl = e.target.closest ? e.target : null; cursorState(); }
   }, {passive:true});
-  document.addEventListener('pointerleave', () => maT = 0);
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget){ maT = 0; doc.classList.add('cur-out'); } });
+  addEventListener('blur', () => doc.classList.add('cur-out'));
+  addEventListener('pointerdown', () => down = true);
+  addEventListener('pointerup', () => down = false);
   if (useCursor) document.querySelectorAll('.mag').forEach(el => {
     el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.transform = `translate(${(e.clientX - r.left - r.width/2)*.22}px,${(e.clientY - r.top - r.height/2)*.32}px)`; });
     el.addEventListener('pointerleave', () => { el.style.transition = 'transform .5s cubic-bezier(.3,1.6,.6,1)'; el.style.transform = ''; setTimeout(() => el.style.transition = '', 500); });
   });
+
+  /* ---------- section rail + scroll cue ---------- */
+  const railLinks = [...$('rail').children], railSecs = ['top','resume','search','work','contact'].map(id => $(id));
+  const cueO = document.querySelector('.cue-o'), mprog = document.querySelector('.mprog');
+  let railOn = -1, flashT = 0;
+  function railTick(){
+    const mid = scrollY + vh * .5, max = doc.scrollHeight - vh;
+    let i = 0; railSecs.forEach((sec, j) => { if (topOf(sec) <= mid) i = j; });
+    if (scrollY >= max - 4) i = railSecs.length - 1;
+    if (i !== railOn){
+      railLinks.forEach((a, j) => { a.classList.toggle('on', j === i); if (j === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      if (railOn !== -1){ railLinks[i].classList.add('flash'); clearTimeout(flashT); flashT = setTimeout(() => railLinks.forEach(a => a.classList.remove('flash')), 1400); }
+      railOn = i;
+    }
+    const p = max > 0 ? clamp(scrollY / max) : 0;
+    $('rail').style.setProperty('--rp', p.toFixed(4));
+    mprog.style.setProperty('--pp', p.toFixed(4));
+    cueO.style.setProperty('--co', clamp(1 - scrollY / 90).toFixed(3));
+    cueO.style.visibility = scrollY > 120 ? 'hidden' : '';
+  }
 
   /* ---------- draggable stickers ---------- */
   let cam = {x:0, y:0, s:1};
@@ -870,7 +941,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
 
   /* ---------- frame loop ---------- */
-  let st = null, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false;
+  let st = null, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false, lastY = scrollY, vy = 0;
   function frame(now){
     if (lenis) lenis.raf(now);
     if (introOn && !reduce){ if (!t0) t0 = now; intro = Math.min(1, (now - t0) / 2400); }
@@ -890,8 +961,17 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     const fo = clamp(1 - scrollY / (vh * .4));
     front.style.opacity = fo; giant.style.setProperty('--go', clamp(1 - scrollY / (vh * .45)).toFixed(3));
     sx += (mx - sx) * .14; sy += (my - sy) * .14; ma += (maT * (1 - st.dim * 2.5) - ma) * .06;
-    cx += (mx - cx) * .2; cy += (my - cy) * .2;
-    if (useCursor) cur.style.transform = `translate(${cx}px,${cy}px)`;
+    cx += (mx - cx) * .3; cy += (my - cy) * .3;
+    const sy0 = lastY; lastY = scrollY;
+    const vel = lenis ? lenis.velocity : (scrollY - sy0);
+    vy += (clamp(Math.abs(vel) / 40, 0, .9) - vy) * .2;
+    if (useCursor){
+      const k = down ? .82 : 1;
+      cur.style.transform = `translate(${cx}px,${cy}px) scale(${(k * (1 - vy * .35)).toFixed(3)},${(k * (1 + vy)).toFixed(3)})`;
+      curL.style.transform = `translate(${cx}px,${cy}px)`;
+      if (Math.abs(vel) > .5) cursorState();
+    }
+    railTick();
     gls.forEach((o, i) => {
       if (i === 1 && fo <= 0) return;
       const g = o.g, U = o.U;

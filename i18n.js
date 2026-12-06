@@ -116,6 +116,16 @@ window.I18N = {
     "Let's make your brand the answer.": 'आइए आपके ब्रांड को जवाब बनाएँ।',
     'Open to SEO and AEO leadership roles. Email is the fastest way to reach me.': 'SEO और AEO लीडरशिप भूमिकाओं के लिए उपलब्ध। मुझ तक पहुँचने का सबसे तेज़ तरीका ईमेल है।',
     'Copy email': 'ईमेल कॉपी करें',
+    'Hello': 'नमस्ते',
+    'Search': 'सर्च',
+    'Contact': 'संपर्क',
+    'Scroll to explore': 'देखने के लिए स्क्रॉल करें',
+    'Swipe up': 'ऊपर स्वाइप करें',
+    'Preview': 'देखें',
+    'Email': 'ईमेल करें',
+    'Copy': 'कॉपी करें',
+    'Open': 'खोलें',
+    'Jump': 'जाएँ',
     "Let's talk": 'बात करते हैं',
     'This page, measured on your device': 'यह पेज, आपके डिवाइस पर मापा गया',
     'Largest paint': 'सबसे बड़ा पेंट',
@@ -241,6 +251,16 @@ window.I18N = {
     "Let's make your brand the answer.": 'चला, तुमच्या ब्रँडला उत्तर बनवूया.',
     'Open to SEO and AEO leadership roles. Email is the fastest way to reach me.': 'SEO आणि AEO नेतृत्व भूमिकांसाठी उपलब्ध. माझ्याशी संपर्क करण्याचा सर्वात जलद मार्ग म्हणजे ईमेल.',
     'Copy email': 'ईमेल कॉपी करा',
+    'Hello': 'नमस्कार',
+    'Search': 'सर्च',
+    'Contact': 'संपर्क',
+    'Scroll to explore': 'पाहण्यासाठी स्क्रोल करा',
+    'Swipe up': 'वर स्वाइप करा',
+    'Preview': 'पाहा',
+    'Email': 'ईमेल करा',
+    'Copy': 'कॉपी करा',
+    'Open': 'उघडा',
+    'Jump': 'जा',
     "Let's talk": 'चला, बोलूया',
     'This page, measured on your device': 'हे पेज, तुमच्या डिव्हाइसवर मोजलेले',
     'Largest paint': 'सर्वात मोठे पेंट',
@@ -258,7 +278,7 @@ window.I18N = {
   const nodes = [];
   function collect(){
     if (nodes.length) return;
-    const roots = [document.querySelector('.loader'), document.querySelector('.stage'), document.querySelector('.deco'), document.querySelector('.top'), document.querySelector('main'), document.querySelector('footer'), document.querySelector('.cur')].filter(Boolean);
+    const roots = [document.querySelector('.loader'), document.querySelector('.stage'), document.querySelector('.deco'), document.querySelector('.top'), document.querySelector('main'), document.querySelector('footer'), document.querySelector('.cur'), document.getElementById('rail')].filter(Boolean);
     roots.forEach(root => {
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode: n => (!n.nodeValue.trim() || n.parentElement.closest('[data-noi],script,style')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
