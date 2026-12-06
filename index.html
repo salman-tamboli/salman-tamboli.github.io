@@ -697,10 +697,15 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
 
   /* ---------- WebGL halftone portrait: back layer (with background) and front cut-out layer ---------- */
   const FS = `precision highp float;
-  uniform vec2 uRes; uniform vec4 uRect; uniform sampler2D uTex; uniform float uIntro,uDim,uDpr,uMa,uCut,uDuo; uniform vec2 uMouse; uniform vec3 uBg;
+  uniform vec2 uRes; uniform vec4 uRect; uniform sampler2D uTex; uniform float uIntro,uDim,uDpr,uMa,uCut,uDuo; uniform vec2 uMouse,uLook; uniform vec3 uBg;
   float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
   vec3 grade(vec3 c){ float l=dot(c,vec3(.299,.587,.114)); vec3 tint=mix(vec3(.2,.3,.31),vec3(1.,.9,.74),l); return mix(mix(vec3(l),c,.86),tint*l*1.35,.14); }
+  /* eye tracking: nudge each iris towards the cursor inside the eye opening; lids stay put (coords in source pixels, 900x1200) */
+  vec2 eye(vec2 p, vec2 c, vec2 ax, vec2 ir, float r){
+    float m=smoothstep(1.,.55,length((p-c)/ax)); vec2 q=p-ir; float w=exp(-dot(q,q)/(2.*r*r*2.6));
+    return p-uLook*vec2(r*.55,r*.22)*w*m; }
   vec4 photo(vec2 px){ vec2 uv=(px-uRect.xy)/uRect.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return vec4(0.);
+    vec2 sp=uv*vec2(900.,1200.); sp=eye(sp,vec2(340.,309.),vec2(33.,11.5),vec2(338.8,310.),12.); sp=eye(sp,vec2(482.,284.),vec2(30.,10.5),vec2(478.,284.),11.); uv=sp/vec2(900.,1200.);
     vec4 t=texture2D(uTex,uv); t.a*=smoothstep(1.,.88,uv.y)*smoothstep(0.,.1,uv.x)*smoothstep(1.,.9,uv.x); return vec4(grade(t.rgb),t.a); }
   void main(){
     vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr;
@@ -742,7 +747,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), g.STATIC_DRAW);
     const loc = g.getAttribLocation(prog,'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);
-    const U = {}; ['uRes','uRect','uTex','uIntro','uDim','uDpr','uMa','uMouse','uBg','uCut','uDuo'].forEach(n => U[n] = g.getUniformLocation(prog,n));
+    const U = {}; ['uRes','uRect','uTex','uIntro','uDim','uDpr','uMa','uMouse','uBg','uCut','uDuo','uLook'].forEach(n => U[n] = g.getUniformLocation(prog,n));
     g.bindTexture(g.TEXTURE_2D, g.createTexture());
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(([a,b]) => g.texParameteri(g.TEXTURE_2D,a,b));
@@ -943,7 +948,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
 
   /* ---------- frame loop ---------- */
-  let st = null, duo = 0, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false, lastY = scrollY, vy = 0;
+  let st = null, duo = 0, lkx = 0, lky = 0, t0 = 0, intro = reduce ? 1 : 0, introOn = false, stuck = false, lastY = scrollY, vy = 0;
   function frame(now){
     if (lenis) lenis.raf(now);
     if (introOn && !reduce){ if (!t0) t0 = now; intro = Math.min(1, (now - t0) / 2400); }
@@ -954,6 +959,9 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
     for (const key in tg) st[key] += (tg[key] - st[key]) * (reduce ? 1 : .12);
     const h = st.h * vh, w = h * IMG_W / IMG_H, x = st.cx * vw - FACE[0] * w, y = st.cy * vh - FACE[1] * h, s = h / IMG_H;
     cam = {x, y, s};
+    { const ex = x + 205 * s, ey = y + 148 * s, on = maT && mx > -900 ? clamp(1 - st.dim * 10) : 0;
+      let dx = (mx - ex) / (vw * .35), dy = (my - ey) / (vh * .45); const L = Math.hypot(dx, dy); if (L > 1){ dx /= L; dy /= L; }
+      lkx += (dx * on - lkx) * .15; lky += (dy * on - lky) * .15; }
     const tf = `translate(${x}px,${y}px) scale(${s})`;
     stickers.style.transform = notes.style.transform = img.style.transform = tf;
     stickers.style.opacity = Math.max(0, 1 - st.dim * 3.4 - (st.h - K()[0].h) * 1.6);
@@ -980,7 +988,7 @@ footer{position:relative;z-index:2;text-align:center;font-size:13px;color:var(--
       const g = o.g, U = o.U;
       g.uniform2f(U.uRes, o.cv.width, o.cv.height); g.uniform1f(U.uDpr, dpr);
       g.uniform4f(U.uRect, x, y, w, h); g.uniform1f(U.uIntro, ie);
-      g.uniform1f(U.uDim, st.dim); g.uniform2f(U.uMouse, sx, sy); g.uniform1f(U.uMa, Math.max(0, ma)); g.uniform1f(U.uDuo, duo);
+      g.uniform1f(U.uDim, st.dim); g.uniform2f(U.uMouse, sx, sy); g.uniform1f(U.uMa, Math.max(0, ma)); g.uniform1f(U.uDuo, duo); g.uniform2f(U.uLook, lkx, lky);
       if (i === 1){ g.clearColor(0,0,0,0); g.clear(g.COLOR_BUFFER_BIT); }
       g.drawArrays(g.TRIANGLES, 0, 3);
     });
