@@ -28,7 +28,8 @@
 <meta name="twitter:image" content="https://salman-tamboli.github.io/lavish-furniture/assets/img/og-image.jpg">
 
 <!-- Performance hints -->
-<link rel="preload" as="image" href="assets/img/poster.avif" type="image/avif" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/poster.avif" type="image/avif" fetchpriority="high" media="not all and (max-width: 900px) and (orientation: portrait)">
+<link rel="preload" as="image" href="assets/img/poster-portrait.avif" type="image/avif" fetchpriority="high" media="(max-width: 900px) and (orientation: portrait)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600&display=swap">
@@ -136,17 +137,18 @@
   <div class="hero__stage">
     <div class="hero__media">
       <picture>
-        <source type="image/avif" srcset="assets/img/poster-sm.avif 854w, assets/img/poster.avif 1280w" sizes="100vw">
-        <img src="assets/img/poster.webp" srcset="assets/img/poster-sm.webp 854w, assets/img/poster.webp 1280w" sizes="100vw" width="1280" height="720" alt="" fetchpriority="high">
+        <source type="image/avif" media="(max-width: 900px) and (orientation: portrait)" srcset="assets/img/poster-portrait.avif">
+        <source type="image/webp" media="(max-width: 900px) and (orientation: portrait)" srcset="assets/img/poster-portrait.webp">
+        <source type="image/avif" srcset="assets/img/poster.avif">
+        <img src="assets/img/poster.webp" width="1920" height="1080" alt="" fetchpriority="high">
       </picture>
       <!-- The video never autoplays: its currentTime is driven by scroll position (see assets/js/main.js).
-           Sources are chosen by JS (854px on small screens, 1280px elsewhere). -->
+           Source is chosen by JS: a portrait crop (720×1280) on phones held upright, 1920×1080 elsewhere. -->
       <video id="hero-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"
-             data-src-desktop="assets/video/showroom-1280.mp4" data-src-mobile="assets/video/showroom-854.mp4"></video>
+             data-src-desktop="assets/video/showroom-1080.mp4" data-src-mobile="assets/video/showroom-portrait.mp4"></video>
     </div>
     <div class="hero__dim"></div>
     <div class="hero__shade"></div>
-    <div class="hero__grain" aria-hidden="true"></div>
 
     <div class="hero__panels">
       <div class="hero__panel is-visible" data-panel="0">
@@ -192,6 +194,34 @@
       </div>
     </div>
     <div class="hero__scroll" aria-hidden="true"><span>Scroll to enter</span><i></i></div>
+  </div>
+</section>
+
+<!-- ============ 1b. SIGNATURE PIECES — 3D furniture drop ============
+     Real-time 3D (Three.js, lazy-loaded from assets/js/furniture3d.min.js; source in src/furniture3d.js).
+     The pieces are 3D illustrations, not photographs of specific products. -->
+<section class="pieces" id="signature" aria-labelledby="pieces-title">
+  <div class="pieces__stage">
+    <div class="pieces__scene" aria-hidden="true">
+      <canvas class="pieces__canvas" data-pieces-canvas></canvas>
+      <div class="pieces__tags" data-pieces-tags></div>
+      <img class="pieces__fallback" src="assets/img/pieces-fallback.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    </div>
+    <div class="wrap pieces__grid">
+      <div class="pieces__copy">
+        <span class="eyebrow">Signature Pieces</span>
+        <h2 class="section-title" id="pieces-title">Every Room, <em>Beautifully</em> Furnished</h2>
+        <p class="pieces__lede">From the living room to the bedroom, discover furniture made to complete your home.</p>
+        <ol class="pieces__list">
+          <li data-piece="0"><span class="pieces__n">01</span><span class="pieces__t">Sofa</span><span class="pieces__r">Living Room</span></li>
+          <li data-piece="1"><span class="pieces__n">02</span><span class="pieces__t">Queen Bed</span><span class="pieces__r">Bedroom</span></li>
+          <li data-piece="2"><span class="pieces__n">03</span><span class="pieces__t">Wardrobe</span><span class="pieces__r">Storage</span></li>
+          <li data-piece="3"><span class="pieces__n">04</span><span class="pieces__t">Dressing Table</span><span class="pieces__r">Bedroom</span></li>
+        </ol>
+        <a class="link-arrow" href="#collections">View All Collections <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+    <p class="pieces__note">3D illustrations for representation. Ask us about available designs.</p>
   </div>
 </section>
 
@@ -385,7 +415,7 @@
 
   <div class="showroom__pin" data-gallery>
     <div class="showroom__track" data-gallery-track>
-      <button type="button" class="shot shot--tall shot--video" data-video="assets/video/showroom-1280.mp4" aria-label="Watch the full showroom walkthrough video">
+      <button type="button" class="shot shot--tall shot--video" data-video="assets/video/showroom-1080.mp4" aria-label="Watch the full showroom walkthrough video">
         <img src="assets/img/gallery-lounge.webp" width="1280" height="720" loading="lazy" decoding="async" alt="">
         <span class="shot__play"><i><svg><use href="#i-play"/></svg></i>Watch the walkthrough</span>
       </button>

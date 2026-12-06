@@ -5,6 +5,7 @@
 */
 (() => {
   'use strict';
+  const SCRIPT_SRC = (document.currentScript && document.currentScript.src) || location.href;
 
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
@@ -13,6 +14,7 @@
   const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduceMotion = mqReduce.matches;
   const isSmall = window.matchMedia('(max-width: 900px)').matches;
+  const isPortraitPhone = window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
   const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
 
   if (hasGsap) {
@@ -143,8 +145,7 @@
 
       const alpha = renderPanels(current);
       renderChrome(current, t);
-      if (!reduceMotion) hero.style.setProperty('--hero-scale', (1.06 - current * 0.06).toFixed(4));
-      hero.style.setProperty('--hero-dim', (0.1 + alpha * 0.28).toFixed(3));
+      hero.style.setProperty('--hero-dim', (alpha * 0.1).toFixed(3));
     }
     requestAnimationFrame(tick);
   }
@@ -190,7 +191,7 @@
   }
 
   function loadVideo() {
-    const src = isSmall ? video.dataset.srcMobile : video.dataset.srcDesktop;
+    const src = isPortraitPhone ? video.dataset.srcMobile : video.dataset.srcDesktop;
     const conn = navigator.connection || {};
     const saveData = conn.saveData || /(^|-)2g/.test(conn.effectiveType || '');
 
@@ -227,6 +228,66 @@
   else window.addEventListener('load', loadVideo, { once: true });
 
   requestAnimationFrame(tick);
+
+  /* =====================================================
+     1b. SIGNATURE PIECES — 3D furniture drop (lazy-loaded)
+     ===================================================== */
+  const pieces = $('#signature');
+  if (pieces) {
+    const canvas = $('[data-pieces-canvas]', pieces);
+    const tagsEl = $('[data-pieces-tags]', pieces);
+    const items = $$('.pieces__list li', pieces);
+    const setLanded = (i, on) => { if (items[i]) items[i].classList.toggle('is-landed', on); };
+    let ctrl = null;
+    let pProg = 0;
+    let inView = false;
+
+    const useStatic = () => { pieces.classList.add('no-webgl'); items.forEach((li) => li.classList.add('is-landed')); };
+    const hasWebGL = (() => {
+      try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
+      catch (e) { return false; }
+    })();
+
+    const update = (p) => { pProg = p; if (ctrl) ctrl.setProgress(p); };
+    if (hasGsap) {
+      ScrollTrigger.create({ trigger: pieces, start: 'top top', end: 'bottom bottom', onUpdate: (st) => update(st.progress), onRefresh: (st) => update(st.progress) });
+    } else {
+      const manual = () => {
+        const r = pieces.getBoundingClientRect();
+        const total = pieces.offsetHeight - window.innerHeight;
+        update(total > 0 ? clamp(-r.top / total) : 0);
+      };
+      window.addEventListener('scroll', manual, { passive: true });
+    }
+
+    if (!hasWebGL || !('IntersectionObserver' in window)) {
+      useStatic();
+    } else {
+      let loading = false;
+      const load = () => {
+        if (loading) return;
+        loading = true;
+        import(new URL('furniture3d.min.js', SCRIPT_SRC).href).then((m) => {
+          ctrl = m.createFurnitureScene(canvas, {
+            reducedMotion: reduceMotion,
+            labelsEl: tagsEl,
+            onLand: (i) => setLanded(i, true),
+            onLeave: (i) => setLanded(i, false),
+          });
+          ctrl.setProgress(pProg);
+          if (inView) ctrl.start();
+        }).catch((err) => { console.warn('3D scene unavailable:', err); useStatic(); });
+      };
+      // Start downloading well before the section arrives...
+      new IntersectionObserver((e) => { if (e[0].isIntersecting) load(); }, { rootMargin: '150% 0px' }).observe(pieces);
+      // ...and only render while it is on screen.
+      new IntersectionObserver((e) => {
+        inView = e[0].isIntersecting;
+        if (!ctrl) return;
+        if (inView) ctrl.start(); else ctrl.stop();
+      }).observe(pieces);
+    }
+  }
 
   /* =====================================================
      2. NAVIGATION

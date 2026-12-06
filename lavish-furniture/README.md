@@ -12,7 +12,9 @@ Live path (GitHub Pages): `https://salman-tamboli.github.io/lavish-furniture/`
 | `assets/css/style.css` | Design system and layout |
 | `assets/js/main.js` | Scroll-controlled video, animations, gallery, form |
 | `assets/js/gsap.min.js`, `ScrollTrigger.min.js` | GSAP 3.12.5 (self-hosted) |
-| `assets/video/showroom-1280.mp4` / `-854.mp4` | The showroom walkthrough, re-encoded for scrubbing |
+| `src/furniture3d.js` → `assets/js/furniture3d.min.js` | "Signature Pieces" 3D furniture drop (Three.js r187, bundled and lazy-loaded) |
+| `assets/video/showroom-1080.mp4` | Walkthrough upscaled to 1920×1080 and sharpened, for desktop and tablet |
+| `assets/video/showroom-portrait.mp4` | Centre crop at 720×1280, for phones held upright |
 | `assets/img/` | WebP + AVIF stills taken from the walkthrough, OG image, favicon |
 | `sitemap.xml`, `robots.txt` | SEO files |
 
@@ -38,14 +40,26 @@ Search `index.html` for `EDIT:` to find each one.
 
 ## Re-encoding the video
 
-To swap in a new walkthrough, encode every frame as a keyframe so scrubbing stays smooth:
+To swap in a new walkthrough, run the commands below. They upscale with Lanczos, remove compression noise and apply contrast-adaptive sharpening. A keyframe every 8 frames, with no B-frames, keeps scrubbing smooth. For a source at 2K or 4K, skip the upscale and scale down to 1920×1080 instead.
 
 ```bash
-ffmpeg -i input.mp4 -an -c:v libx264 -preset slow -crf 25 -g 1 -keyint_min 1 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart -vf scale=1280:720 assets/video/showroom-1280.mp4
+ffmpeg -i input.mp4 -an -vf "hqdn3d=2:2:4:4,scale=1920:1080:flags=lanczos+accurate_rnd+full_chroma_int,cas=0.5" -c:v libx264 -preset slower -crf 22 -g 8 -keyint_min 8 -bf 0 -sc_threshold 0 -pix_fmt yuv420p -profile:v high -tune film -movflags +faststart assets/video/showroom-1080.mp4
 ```
 
 ```bash
-ffmpeg -i input.mp4 -an -c:v libx264 -preset slow -crf 27 -g 1 -keyint_min 1 -sc_threshold 0 -pix_fmt yuv420p -profile:v main -movflags +faststart -vf scale=854:480 assets/video/showroom-854.mp4
+ffmpeg -i input.mp4 -an -vf "crop=ih*9/16:ih,hqdn3d=2:2:4:4,scale=720:1280:flags=lanczos+accurate_rnd+full_chroma_int,cas=0.5" -c:v libx264 -preset slower -crf 22 -g 8 -keyint_min 8 -bf 0 -sc_threshold 0 -pix_fmt yuv420p -profile:v high -tune film -movflags +faststart assets/video/showroom-portrait.mp4
 ```
 
 If the new clip's timing differs, change `WINDOWS` and `CHAPTERS` near the top of `assets/js/main.js`. They decide when each headline appears.
+
+## 3D "Signature Pieces" section
+
+The sofa, queen bed, wardrobe and dressing table are modelled in code in `src/furniture3d.js`. There are no model files to download. Each piece drops in at a set point as the visitor scrolls (`THRESHOLDS`), and lifts back out when they scroll up. The bundle loads only when the visitor gets close to the section. Browsers without WebGL see `assets/img/pieces-fallback.webp` instead.
+
+The pieces are illustrations, and the page labels them that way. To show the store's real products, replace the models with GLB files exported from the product photography or a 3D scan.
+
+To rebuild after editing the source, run this from this folder (it needs `three` and `esbuild` installed through npm):
+
+```bash
+npx esbuild src/furniture3d.js --bundle --minify --format=esm --legal-comments=eof --outfile=assets/js/furniture3d.min.js
+```
