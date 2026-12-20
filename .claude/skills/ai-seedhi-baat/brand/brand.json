@@ -1,0 +1,40 @@
+{
+  "_note": "Change name/handle once and every video follows. Keep colours fixed so the series looks like one brand.",
+  "name": "AI सीधी बात",
+  "name_latin": "AI SEEDHI BAAT",
+  "series": "दुकान के लिए AI",
+  "handle": "@aiseedhibaat",
+  "voice": {
+    "provider": "elevenlabs",
+    "voice_id": "HH8sIQq8WOcER3Nu118i",
+    "voice_name": "Raju - Warm, Friendly (Hindi)",
+    "model_id": "eleven_multilingual_v2",
+    "stability": 0.5,
+    "similarity_boost": 0.8,
+    "style": 0.25,
+    "speed": 0.95
+  },
+  "colors": {
+    "bg": "#14110D",
+    "bg_glow": "#2A1F10",
+    "card": "#1E1A14",
+    "card_line": "#3A3226",
+    "text": "#FFF6E8",
+    "text_dim": "#8C8070",
+    "accent": "#FFB224",
+    "good": "#3DDC84",
+    "bad": "#FF5A4E",
+    "chat_me": "#1F3B2C",
+    "chat_them": "#262019"
+  },
+  "fonts": {
+    "family": "Mukta",
+    "weights": [400, 600, 800]
+  },
+  "format": { "width": 1080, "height": 1920, "fps": 30 },
+  "pace": { "target_seconds": [40, 60], "words_per_second_max": 3.2 },
+  "end_card": {
+    "save_line": "Save कर लो — दुकान में काम आएगा",
+    "follow_line": "Follow करो, हर हफ्ते एक AI ट्रिक"
+  }
+}

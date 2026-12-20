@@ -1,0 +1,82 @@
+{
+  "episode": 1,
+  "title": "रात 11 बजे customer का मैसेज",
+  "jargon_term": "AI assistant",
+  "analogy": "24 घंटे का helper जिसके हाथ में आपकी rate list है",
+  "steps": ["पढ़ो", "देखो", "जवाब दो"],
+  "scenes": [
+    {
+      "type": "chat", "tag": "सवाल",
+      "say": "रात ग्यारह बजे customer का मैसेज आया। भैया, बीस किलो basmati का rate क्या है? आप सो रहे थे। सुबह तक वो किसी और से खरीद चुका था।",
+      "contact": "राकेश जी", "avatar": "👨", "time": "रात 11:02",
+      "messages": [
+        {"from": "them", "text": "भैया, 20 किलो basmati का rate?", "time": "11:02 PM"},
+        {"from": "them", "text": "जल्दी बताओ 🙏", "time": "11:15 PM"},
+        {"from": "them", "text": "रहने दो, दूसरी दुकान से ले लिया", "time": "8:40 AM"}
+      ],
+      "highlight": ["सुबह"]
+    },
+    {
+      "type": "meter", "tag": "नुकसान",
+      "say": "मान लो हर हफ्ते ऐसे पच्चीस मैसेज छूटते हैं। महीने में हज़ारों का नुकसान।",
+      "emoji": "😩", "title": "जवाब नहीं, तो customer गया",
+      "meters": [
+        {"label": "हफ्ते में छूटे मैसेज", "value": 25},
+        {"label": "महीने का नुकसान", "value": 15000, "prefix": "₹"}
+      ],
+      "highlight": ["नुकसान"]
+    },
+    {
+      "type": "big", "tag": "आसान भाषा में",
+      "say": "अब सोचो, एक helper जो कभी नहीं सोता, और आपकी rate list उसके हाथ में है। इसी को AI assistant कहते हैं।",
+      "emoji": "🧑‍💼", "word": "24 घंटे का helper", "sub": "हाथ में आपकी rate list",
+      "highlight": ["AI", "assistant"]
+    },
+    {
+      "type": "steps", "tag": "कैसे काम करता है", "active": 1,
+      "say": "ये तीन काम करता है। पहला, customer का मैसेज पढ़ता है।",
+      "emoji": "👀",
+      "card": {"title": "1. मैसेज पढ़ो", "lines": ["“20 किलो basmati का rate?”"]},
+      "highlight": ["पढ़ता"]
+    },
+    {
+      "type": "steps", "tag": "कैसे काम करता है", "active": 2,
+      "say": "दूसरा, आपकी rate list में सिर्फ basmati वाली line देखता है। पूरी diary नहीं पढ़ता।",
+      "emoji": "📒",
+      "card": {"title": "2. Rate list देखो", "lines": ["✅ Basmati 20 किलो — ₹2,400", "⏭️ बाकी 300 चीज़ें — छोड़ दो"]},
+      "highlight": ["देखता"]
+    },
+    {
+      "type": "steps", "tag": "कैसे काम करता है", "active": 3,
+      "say": "तीसरा, उसी line से जवाब लिखकर भेज देता है। दो second में।",
+      "emoji": "💬",
+      "card": {"title": "3. जवाब भेजो", "lines": ["“जी, 20 किलो basmati ₹2,400।", "कल सुबह delivery कर दें?”"]},
+      "stamp": "2 सेकंड ✓",
+      "highlight": ["दो", "second"]
+    },
+    {
+      "type": "compare", "tag": "फ़र्क देखो",
+      "say": "पहले सुबह तक इंतज़ार, और customer गायब। अब रात में भी जवाब, और order पक्का।",
+      "before": {"title": "पहले", "lines": ["😴 सुबह तक चुप", "❌ Customer गया"]},
+      "after": {"title": "अब", "lines": ["⚡ 2 सेकंड में जवाब", "✅ Order पक्का"]},
+      "highlight": ["पक्का"]
+    },
+    {
+      "type": "cards", "tag": "कल से शुरू करो",
+      "say": "शुरू कैसे करें? अपनी rate list एक page पे लिखो, ChatGPT में डालो, और बोलो, customer को इसी से जवाब देना।",
+      "title": "पहला कदम, आज ही",
+      "items": [
+        {"emoji": "📝", "title": "Rate list एक page पे", "sub": "चीज़ और दाम, बस"},
+        {"emoji": "🤖", "title": "ChatGPT में डालो", "sub": "copy, paste"},
+        {"emoji": "🗣️", "title": "बोलो: इसी से जवाब देना", "sub": "हिंदी में भी चलेगा"}
+      ],
+      "highlight": ["ChatGPT"]
+    },
+    {
+      "type": "cta", "tag": "आप बताओ",
+      "say": "आपकी दुकान में सबसे ज़्यादा कौन सा सवाल आता है? Comment में बताओ, अगली video उसी पे।",
+      "emoji": "🤔", "question": "सबसे ज़्यादा कौन सा सवाल आता है?", "pill": "Comment में बताओ",
+      "highlight": ["Comment"]
+    }
+  ]
+}
