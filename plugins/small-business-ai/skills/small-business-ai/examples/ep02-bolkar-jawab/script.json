@@ -1,0 +1,216 @@
+{
+  "episode": 2,
+  "format": "short-30",
+  "target_seconds": [
+    25,
+    35
+  ],
+  "title": "Type मत करो, बोलकर जवाब लिखवाओ",
+  "task": "Meta AI (inside WhatsApp) से बोलकर customer का जवाब लिखवाना",
+  "tool": "WhatsApp → Meta AI",
+  "steps": [
+    "खोलो",
+    "बोलो",
+    "भेजो"
+  ],
+  "scenes": [
+    {
+      "type": "chat",
+      "tag": "दिक्कत",
+      "say": "दुकान पे भीड़ है, और customer WhatsApp पे rate पूछ रहा है। Type करने का time नहीं? तो बोलकर लिखवाओ।",
+      "contact": "राकेश जी",
+      "avatar": "👨",
+      "time": "online",
+      "messages": [
+        {
+          "from": "them",
+          "text": "भैया, basmati 20 किलो का rate?",
+          "time": "6:41 PM"
+        },
+        {
+          "from": "them",
+          "text": "Delivery होगी? 🙏",
+          "time": "6:42 PM"
+        }
+      ],
+      "highlight": [
+        "बोलकर"
+      ]
+    },
+    {
+      "type": "tut",
+      "tag": "तरीका",
+      "active": 1,
+      "say": "पहला, WhatsApp में Meta AI खोलो।",
+      "list": [
+        {
+          "name": "Meta AI",
+          "avatar": "",
+          "meta": true,
+          "last": "पूछो या बोलो…",
+          "hl": true
+        },
+        {
+          "name": "राकेश जी",
+          "avatar": "👨",
+          "last": "Delivery होगी? 🙏"
+        },
+        {
+          "name": "Supplier — Gupta",
+          "avatar": "🚚",
+          "last": "Bill भेज दिया"
+        },
+        {
+          "name": "घर",
+          "avatar": "🏠",
+          "last": "खाना कब?"
+        },
+        {
+          "name": "Sharma Medical",
+          "avatar": "💊",
+          "last": "ठीक है"
+        }
+      ],
+      "app": {
+        "name": "Meta AI",
+        "avatar": "",
+        "meta": true
+      },
+      "events": [
+        {
+          "at": 0.0,
+          "kind": "screen",
+          "screen": "list"
+        },
+        {
+          "at": 0.35,
+          "kind": "tap",
+          "x": 28,
+          "y": 26,
+          "hold": 0.35
+        },
+        {
+          "at": 0.75,
+          "kind": "screen",
+          "screen": "chat"
+        }
+      ],
+      "highlight": [
+        "Meta",
+        "AI"
+      ]
+    },
+    {
+      "type": "tut",
+      "tag": "तरीका",
+      "active": 2,
+      "say": "दूसरा, mic दबा के बोलो, राकेश जी को लिखो, basmati बीस किलो चौबीस सौ रुपये, कल सुबह delivery।",
+      "app": {
+        "name": "Meta AI",
+        "avatar": "",
+        "meta": true
+      },
+      "placeholder": "Meta AI से पूछो",
+      "events": [
+        {
+          "at": 0.0,
+          "kind": "screen",
+          "screen": "chat"
+        },
+        {
+          "at": 0.12,
+          "kind": "tap",
+          "x": 90,
+          "y": 93,
+          "hold": 4.2
+        },
+        {
+          "at": 0.12,
+          "kind": "rec",
+          "dur": 4.4
+        },
+        {
+          "at": 0.86,
+          "kind": "bubble",
+          "from": "me",
+          "voice": "0:06"
+        }
+      ],
+      "highlight": [
+        "mic",
+        "बोलो"
+      ]
+    },
+    {
+      "type": "tut",
+      "tag": "तरीका",
+      "active": 3,
+      "say": "तीसरा, जवाब तैयार। Copy करो, और राकेश जी को भेज दो।",
+      "app": {
+        "name": "Meta AI",
+        "avatar": "",
+        "meta": true
+      },
+      "placeholder": "Meta AI से पूछो",
+      "events": [
+        {
+          "at": 0.0,
+          "kind": "screen",
+          "screen": "chat"
+        },
+        {
+          "at": 0.0,
+          "kind": "bubble",
+          "from": "me",
+          "voice": "0:06"
+        },
+        {
+          "at": 0.02,
+          "kind": "typing"
+        },
+        {
+          "at": 0.2,
+          "kind": "bubble",
+          "from": "ai",
+          "text": "नमस्ते राकेश जी 🙏 Basmati चावल 20 किलो — ₹2,400। कल सुबह delivery हो जाएगी। Order पक्का करें?",
+          "copy": true
+        },
+        {
+          "at": 0.6,
+          "kind": "tap",
+          "x": 20,
+          "y": 79,
+          "hold": 0.3
+        }
+      ],
+      "highlight": [
+        "Copy",
+        "भेज"
+      ]
+    },
+    {
+      "type": "big",
+      "tag": "नतीजा",
+      "say": "बस छह second, और customer खुश।",
+      "emoji": "✅",
+      "word": "6 सेकंड में जवाब",
+      "sub": "बिना type किए",
+      "stamp": "Type ✕ → बोलो ✓",
+      "highlight": [
+        "छह",
+        "second,"
+      ]
+    },
+    {
+      "type": "cta",
+      "tag": "आप बताओ",
+      "say": "आप किस काम के लिए बोलकर लिखवाओगे? Comment करो। पूरा तरीका WhatsApp channel पे।",
+      "emoji": "🎤",
+      "question": "किस काम के लिए बोलकर लिखवाओगे?",
+      "pill": "Comment करो",
+      "highlight": [
+        "Comment"
+      ]
+    }
+  ]
+}
