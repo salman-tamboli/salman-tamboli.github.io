@@ -111,7 +111,7 @@ def main():
     (out / "timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
     wps = len(words) / max(audio_len, 0.1)
     print(f"voice: {total:.1f}s, {len(words)} words, {wps:.2f} words/s, {len(scenes)} scenes")
-    lo, hi = brand["pace"]["target_seconds"]
+    lo, hi = script.get("target_seconds") or brand["pace"]["target_seconds"]
     if not lo <= total <= hi + 5:
         print(f"WARN: length {total:.1f}s is outside {lo}-{hi}s: trim or add to the script")
     if wps > brand["pace"]["words_per_second_max"]:

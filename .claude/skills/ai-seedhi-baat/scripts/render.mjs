@@ -16,6 +16,14 @@ const read = p => JSON.parse(fs.readFileSync(p, 'utf8'));
 const script = read(scriptPath), timing = read(path.join(outDir, 'timing.json'));
 const brand = read(path.join(HERE, 'brand', 'brand.json'));
 const { width: W, height: H, fps } = brand.format;
+// real screen recordings: tut scenes with "clip" (path relative to script.json) become frame folders
+for (const [i, sc] of script.scenes.entries()) {
+  if (sc.type !== 'tut' || !sc.clip) continue;
+  const src = path.resolve(path.dirname(scriptPath), sc.clip), dir = path.join(path.resolve(outDir), 'clips', `s${i + 1}`);
+  fs.mkdirSync(dir, { recursive: true });
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vf', `fps=${fps},scale=620:-2`, '-q:v', '3', path.join(dir, '%05d.jpg')]);
+  sc.clip_dir = pathToFileURL(dir).href; sc.clip_fps = fps; sc.clip_frames = fs.readdirSync(dir).length;
+}
 
 const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });

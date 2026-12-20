@@ -92,6 +92,39 @@ body{font-family:Mukta,'Noto Color Emoji',sans-serif;color:var(--text);-webkit-f
 #cap span.on{color:var(--text)}
 #cap span.k.on{color:var(--accent);text-decoration:underline;text-decoration-thickness:6px;text-underline-offset:12px}
 #handle{position:absolute;left:0;right:0;top:1640px;text-align:center;font-size:30px;font-weight:600;color:var(--dim);letter-spacing:.08em}
+
+/* tut: phone tutorial (mock screen or real screen-recording frames) */
+.tphone{position:relative;width:740px;height:950px;border-radius:70px;background:#000;border:10px solid #2B261E;box-shadow:0 30px 120px rgba(0,0,0,.6),0 0 0 2px #4A4134;overflow:hidden}
+.tphone .notch{position:absolute;top:14px;left:50%;width:150px;height:34px;margin-left:-75px;border-radius:20px;background:#000;z-index:5}
+.scr{position:absolute;inset:0;background:#0B141A;font-size:30px;color:#E9EDEF;opacity:0}
+.scr .bar{height:160px;padding:70px 30px 0;display:flex;align-items:center;gap:22px;background:#1F2C34;font-size:42px;font-weight:600}
+.scr .bar .av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:#2A3942}
+.scr .bar .av.meta{background:conic-gradient(#0866FF,#A033FF,#FF3D8B,#0866FF);box-shadow:inset 0 0 0 8px #1F2C34}
+.wrow{display:flex;align-items:center;gap:24px;padding:24px 30px;border-bottom:1px solid #1F2C34}
+.wrow .av{width:96px;height:96px;border-radius:50%;background:#2A3942;display:grid;place-items:center;font-size:44px;flex:none}
+.wrow .av.meta{background:conic-gradient(#0866FF,#A033FF,#FF3D8B,#0866FF);box-shadow:inset 0 0 0 10px #0B141A}
+.wrow b{display:block;font-size:40px;font-weight:600}
+.wrow i{font-style:normal;font-size:30px;color:#8696A0}
+.wrow.hl{background:rgba(255,178,36,.10)}
+.msgs{position:absolute;top:160px;left:0;right:0;bottom:120px;padding:22px 20px;display:flex;flex-direction:column;gap:18px;justify-content:flex-end}
+.tb{max-width:88%;padding:18px 26px;border-radius:24px;font-size:40px;line-height:1.35;opacity:0}
+.tb.me{align-self:flex-end;background:#005C4B;border-top-right-radius:6px}
+.tb.ai{align-self:flex-start;background:#202C33;border-top-left-radius:6px}
+.tb .copy{display:inline-block;margin-top:14px;padding:8px 24px;border-radius:24px;border:2px solid #8696A0;font-size:30px;color:#C9D1D6}
+.vn{display:flex;align-items:center;gap:14px}
+.vn .pl{font-size:30px}
+.wave{display:flex;align-items:center;gap:5px;height:44px}
+.wave u{display:block;width:6px;border-radius:3px;background:#C9E9E1}
+.inp{position:absolute;left:16px;right:16px;bottom:24px;height:84px;display:flex;align-items:center;gap:14px}
+.inp .box{flex:1;height:84px;border-radius:42px;background:#202C33;display:flex;align-items:center;padding:0 30px;font-size:34px;color:#8696A0;gap:16px}
+.inp .mic{width:84px;height:84px;border-radius:50%;background:#00A884;display:grid;place-items:center;font-size:40px;flex:none}
+.recbar{position:absolute;left:16px;right:116px;bottom:24px;height:84px;border-radius:42px;background:#202C33;display:flex;align-items:center;gap:18px;padding:0 26px;opacity:0;font-size:30px;color:#FF5A4E}
+.recbar .wave u{background:#FF5A4E}
+.dots{align-self:flex-start;background:#202C33;border-radius:22px;padding:18px 26px;font-size:40px;letter-spacing:6px;opacity:0;color:#8696A0}
+.clipimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tap{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:6px solid #FFB224;background:rgba(255,178,36,.25);opacity:0;z-index:6;pointer-events:none}
+.tlabel{font-size:64px;font-weight:800;color:var(--accent);text-align:center}
+#ailabel{position:absolute;right:72px;top:220px;padding:8px 20px;border-radius:40px;border:2px solid var(--line);font-size:28px;font-weight:600;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -103,6 +136,7 @@ body{font-family:Mukta,'Noto Color Emoji',sans-serif;color:var(--text);-webkit-f
   <div id="scenes"></div>
   <div id="cap"></div>
   <div id="handle"></div>
+  <div id="ailabel"></div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
@@ -136,6 +170,22 @@ function buildScene(sc){
   }else if(k==='compare'){
     const side=(o,c,at)=>`<div class="side ${c} a" data-at="${at}"><h3>${esc(o.title)}</h3>${(o.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`;
     h=`<div class="cmp">${side(sc.before||{},'b',0)}${side(sc.after||{},'g',.45)}</div>`;
+  }else if(k==='tut'){
+    const ev=sc.events||[],wave=n=>Array.from({length:n},(_,i)=>`<u data-w="${i}" style="height:${10+Math.abs(Math.sin(i*1.7))*30}px"></u>`).join('');
+    let scr='';
+    if(sc.clip_dir){
+      scr=`<div class="scr" data-screen="clip" style="opacity:1"><img class="clipimg" data-clip="${esc(sc.clip_dir)}" data-n="${sc.clip_frames}" data-fps="${sc.clip_fps}"></div>`;
+    }else{
+      if(sc.list) scr+=`<div class="scr" data-screen="list"><div class="bar"><span style="color:#00A884;font-size:44px;font-weight:800">WhatsApp</span></div>`+
+        sc.list.map(r=>`<div class="wrow ${r.hl?'hl':''}"><div class="av ${r.meta?'meta':''}">${esc(r.avatar||'')}</div><div><b>${esc(r.name)}</b><i>${esc(r.last||'')}</i></div></div>`).join('')+`</div>`;
+      const app=sc.app||{};
+      scr+=`<div class="scr" data-screen="chat"><div class="bar"><div class="av ${app.meta?'meta':''}">${esc(app.avatar||'')}</div>${esc(app.name||'')}</div><div class="msgs">`+
+        ev.map((e,i)=>e.kind==='bubble'?`<div class="tb ${e.from==='ai'?'ai':'me'}" data-ev="${i}">`+(e.voice?`<div class="vn"><span class="pl">▶</span><div class="wave">${wave(22)}</div><span style="font-size:24px">${esc(e.voice)}</span></div>`:esc(e.text))+(e.copy?`<br><span class="copy">⧉ Copy</span>`:'')+`</div>`:
+          e.kind==='typing'?`<div class="dots" data-ev="${i}">•••</div>`:'').join('')+
+        `</div><div class="inp"><div class="box">🙂 <span>${esc(sc.placeholder||'Message')}</span></div><div class="mic">🎤</div></div><div class="recbar"><span>● <span class="rt">0:00</span></span><div class="wave">${wave(26)}</div></div></div>`;
+    }
+    const taps=ev.map((e,i)=>e.kind==='tap'?`<div class="tap" data-ev="${i}" style="left:${e.x}%;top:${e.y}%"></div>`:'').join('');
+    h=(sc.label?a(`<div class="tlabel">${esc(sc.label)}</div>`,0):'')+a(`<div class="tphone"><div class="notch"></div>${scr}${taps}</div>`,0);
   }else if(k==='steps'){
     const c=sc.card||{};
     h=(sc.emoji?a(`<div class="emoji" style="font-size:180px">${esc(sc.emoji)}</div>`,0):'')+
@@ -144,8 +194,7 @@ function buildScene(sc){
     h=(sc.emoji?a(`<div class="emoji">${esc(sc.emoji)}</div>`,0):'')+
       a(`<div class="q">${esc(sc.question)}</div>`,.1)+
       a(`<div class="pill">💬 ${esc(sc.pill||'Comment में बताओ')}</div>`,.35)+
-      a(`<div class="pill o">🔖 ${esc(B.end_card.save_line)}</div>`,.5)+
-      a(`<div class="pill o">➕ ${esc(B.end_card.follow_line)}</div>`,.65);
+      (B.end_card.pills||[]).map((p,i)=>a(`<div class="pill o">${esc(p)}</div>`,.5+i*.15)).join('');
   }
   if(sc.stamp) h+=`<div class="stamp a" data-at=".7">${esc(sc.stamp)}</div>`;
   return h;
@@ -158,10 +207,11 @@ window.load=(script,timing,brand)=>{
   const nm=B.name.split(' ');$('#brand').innerHTML=`<b>${esc(nm[0])}</b> ${esc(nm.slice(1).join(' '))}`;
   $('#ep').textContent=`${B.series} · ${String(S.episode||1).padStart(2,'0')}`;
   $('#handle').textContent=B.handle;
+  $('#ailabel').textContent=B.disclosure||'';$('#ailabel').style.display=B.disclosure?'':'none';
   $('#prog').innerHTML=S.scenes.map(()=>'<i><u></u></i>').join('');
   if(S.steps&&S.steps.length){
     $('#rail').innerHTML=S.steps.map((s,i)=>`<div class="n"><b>${i+1}</b><span>${esc(s)}</span></div>`).join('');
-    railFrom=S.scenes.findIndex(x=>x.type==='steps');
+    railFrom=S.scenes.findIndex(x=>x.type==='steps'||x.type==='tut');
   }
   $('#scenes').innerHTML=S.scenes.map((sc,i)=>`<div class="scene ${railFrom>=0&&i>=railFrom&&sc.type!=='cta'?'withrail':''}">${buildScene(sc)}</div>`).join('');
   sceneEls=[...document.querySelectorAll('.scene')];
@@ -199,8 +249,8 @@ window.seek=t=>{
   const rail=$('#rail');
   if(railFrom>=0&&idx>=railFrom&&sc.type!=='cta'){
     rail.style.opacity=clamp((t-T.scenes[railFrom].start)/0.4);
-    let act=0;for(let i=railFrom;i<=idx;i++)if(S.scenes[i].type==='steps')act=S.scenes[i].active??act;
-    if(sc.type!=='steps'&&idx>railFrom)act=S.steps.length+1;
+    let act=0;for(let i=railFrom;i<=idx;i++)if(S.scenes[i].type==='steps'||S.scenes[i].type==='tut')act=S.scenes[i].active??act;
+    if(sc.type!=='steps'&&sc.type!=='tut'&&idx>railFrom)act=S.steps.length+1;
     [...rail.children].forEach((n,i)=>{n.className='n'+(i+1===act?' on':i+1<act?' done':'')});
   }else rail.style.opacity=0;
   // scenes
@@ -221,11 +271,33 @@ window.seek=t=>{
       x.textContent=x.dataset.pre+Math.round(v).toLocaleString('en-IN')+x.dataset.suf;
     });
   });
+  // tut scenes: screens, bubbles, taps, recording, clip frames
+  const waits=[];
+  sceneEls.forEach((el,i)=>{
+    const sc2=S.scenes[i];if(sc2.type!=='tut'||el.style.opacity==0)return;
+    const s=T.scenes[i],dur=s.end-s.start,lt=t-s.start,ev=sc2.events||[],at=e=>e.at*dur;
+    let screen=(ev.find(e=>e.kind==='screen')||{}).screen||'chat';
+    ev.forEach(e=>{if(e.kind==='screen'&&lt>=at(e))screen=e.screen});
+    el.querySelectorAll('.scr[data-screen]').forEach(x=>{if(x.dataset.screen!=='clip')x.style.opacity=x.dataset.screen===screen?1:0});
+    ev.forEach((e,j)=>{
+      const n=el.querySelector(`[data-ev="${j}"]`);
+      if(e.kind==='bubble'&&n){const p=clamp((lt-at(e))/0.3);n.style.opacity=p;n.style.transform=`translateY(${(1-easeOut(p))*30}px)`;n.style.display=p>0?'':'none'}
+      if(e.kind==='typing'&&n){const nb=ev.slice(j+1).find(x=>x.kind==='bubble');const on=lt>=at(e)&&(!nb||lt<at(nb));n.style.opacity=on?1:0;n.style.display=on?'':'none';n.textContent=['•  ','•• ','•••'][Math.floor(lt*4)%3]}
+      if(e.kind==='tap'&&n){const hold=e.hold||0,d=lt-at(e);
+        if(d<0||d>hold+0.5){n.style.opacity=0}else{const pulse=d<hold?1+0.08*Math.sin(d*12):1+0.6*clamp((d-hold)/0.5);n.style.opacity=d<hold?1:1-clamp((d-hold)/0.5);n.style.transform=`scale(${d<0.15?0.5+d/0.3:pulse})`}}
+      if(e.kind==='rec'){const rb=el.querySelector('.recbar');if(rb){const on=lt>=at(e)&&lt<at(e)+(e.dur||2);rb.style.opacity=on?1:0;
+        if(on){const r=lt-at(e);rb.querySelector('.rt').textContent='0:'+String(Math.floor(r)).padStart(2,'0');rb.querySelectorAll('u').forEach((u,k)=>u.style.height=(8+Math.abs(Math.sin(k*1.3+r*9)*Math.cos(k*.7+r*5))*40)+'px')}}}
+    });
+    const img=el.querySelector('img[data-clip]');
+    if(img){const f=Math.max(1,Math.min(+img.dataset.n,Math.floor(lt*img.dataset.fps)+1));const src=`${img.dataset.clip}/${String(f).padStart(5,'0')}.jpg`;
+      if(img.getAttribute('src')!==src){img.setAttribute('src',src);waits.push(img.decode().catch(()=>{}))}}
+  });
   // captions
   const g=capGroups.find(g=>t>=g.start-0.05&&t<g.end+0.35)||null;
   const cap=$('#cap');
-  if(!g){cap.innerHTML='';return}
+  if(!g){cap.innerHTML='';return Promise.all(waits)}
   cap.innerHTML=g.words.map(w=>`<span class="${t>=w.start-0.03?'on':''} ${w.k?'k':''}">${esc(w.text)}</span>`).join(' ');
+  return Promise.all(waits);
 };
 </script>
 </body>

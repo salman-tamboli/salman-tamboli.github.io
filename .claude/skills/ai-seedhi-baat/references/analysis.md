@@ -43,3 +43,10 @@ Dropped from the first draft: the "before/after" and "do this tomorrow" scenes, 
 eleven_multilingual_v2 (first draft) had Hindi pronunciation problems the user heard. eleven_v4 with `language_code: hi` transcribed back
 perfectly for every voice; Rahul (K0JkRcnnqtJOP749opMo) had the highest confidence and the most natural pace,
 so he's the brand voice. eleven_v4 ignores `speed`, so `tempo` in brand.json speeds the audio (pitch kept).
+
+## Update: switched to a phone-tutorial format for the target audience
+The audience research (see `audience.md`) showed the viewers are smartphone-first shop owners with low formal schooling
+who learn "how-to" on YouTube and act in WhatsApp. A concept explainer (how RAG works) teaches them something they will
+never use. So the skill now teaches **one voice-first task per episode, shown as taps on a phone** (`tut` scene), and keeps
+the RAG reel's skeleton: hook → 3 steps on a rail → payoff number → question CTA. Added: the "AI आवाज़" label, a WhatsApp
+channel CTA, almost no on-screen reading, and no AI terms.

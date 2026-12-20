@@ -43,13 +43,18 @@
   },
   "pace": {
     "target_seconds": [
-      45,
-      65
+      25,
+      60
     ],
     "words_per_second_max": 3.4
   },
   "end_card": {
-    "save_line": "Save कर लो — दुकान में काम आएगा",
-    "follow_line": "Follow करो, हर हफ्ते एक AI ट्रिक"
-  }
+    "pills": [
+      "📲 पूरा तरीका WhatsApp channel पे",
+      "🔖 Save कर लो"
+    ],
+    "whatsapp_channel_url": ""
+  },
+  "disclosure": "AI आवाज़",
+  "_disclosure_note": "IT Rules (Feb 2026) need synthetic voice/visuals labelled. Shown top-right on every frame. Add #ad to captions for paid mentions."
 }

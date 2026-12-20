@@ -1,42 +1,38 @@
-# Script rules: the RAG-reel pattern, in Hindi, for shop owners
+# Script rules: phone-first Hindi AI tutorials for shop owners
 
-The pattern and the way of explaining come straight from the Algo Reels "500 page PDF, 2 second answer" reel
-(see `analysis.md`). Only the example changes: a shop moment instead of an interview question.
+Read `audience.md` first. One episode = **one task**, done **on the phone**, **by speaking**, with a free tool they already have.
 
-## The viewer
-A kirana, clothing, salon, clinic, CA, coaching or restaurant owner. Uses WhatsApp every day and has heard "AI" but
-doesn't know how it works. Watches on a phone. They should come away **understanding how it works**, not
-just hearing that "AI can do it".
+## Format A: 30 s short (default)
+| # | Beat | Scene | What to write | ~s |
+|---|---|---|---|---|
+| 1 | Hook: the shop problem | `chat` | A real moment (rush hour, a customer waiting on WhatsApp) + "Type करने का time नहीं? तो बोलकर ___।" Something on screen from frame 0. | 6 |
+| 2 | Step 1: open | `tut` active 1 | "पहला, ___ खोलो।" One tap. | 3 |
+| 3 | Step 2: speak | `tut` active 2 | "दूसरा, mic दबा के बोलो, ___" with the **exact words to say**, in quotes. The mic recording bar runs while they speak. | 6 |
+| 4 | Step 3: use the result | `tut` active 3 | "तीसरा, ___ तैयार। Copy करो, भेज दो।" The AI reply appears; tap. | 4 |
+| 5 | Payoff number | `big` + `stamp` | "बस ___ second, और ___।" A stamp like "Type ✕ → बोलो ✓". | 2–3 |
+| 6 | Question CTA | `cta` | "आप किस काम के लिए ___? Comment करो। पूरा तरीका WhatsApp channel पे।" | 5 |
+About 70–80 words. Set `"target_seconds": [25, 35]`.
 
-## The fixed story order (8 scenes, 45–65 s)
-| # | Beat (RAG reel line it copies) | Scene type | What to write |
-|---|---|---|---|
-| 1 | **Hook question**: "Interviewer ने पूछा … 2 second में, कैसे?" | `chat` | A real shop moment where AI did something surprising, ending in "कैसे?". The chat shows the result. |
-| 2 | **One-line answer + name**: "वो पूरी PDF पढ़ता ही नहीं, बस सही page। इसी को RAG कहते हैं।" | `big` | The whole trick in one plain sentence, then "इसी को ___ कहते हैं।" |
-| 3 | **Problem समझो**: "ज़्यादातर AI एक बार में इतना पढ़ ही नहीं पाते … time भी, पैसा भी" | `meter` | Start with the words "Problem समझो।" Show why the obvious way is slow or costly, with 1–2 counters (start with "मान लो"). |
-| 4–6 | **Solution, step by step**: "पहले PDF को छोटे टुकड़ों में काटो … इन्हें chunks कहते हैं" | `steps` ×3 | "तो ___ में तीन काम होते हैं।" Each step is a 1-word verb (`steps`), explained with **the same example** from scene 1. |
-| 7 | **Recap triad + payoff number**: "ढूंढो, जोड़ो, लिखो। यही है RAG। 500 नहीं, 3 pages, इसलिए 2 second।" | `big` + `stamp` | The three verbs, "यही है ___।", then the before → after number in the stamp. |
-| 8 | **Twist question + save**: "पर अगर जवाब दो chunks के बीच कट गया तो? कैसे fix करोगे? Comment करो और save कर लो, interview में काम आएगा।" | `cta` | An "पर अगर…?" edge case from *their* shop, then "Comment में बताओ, और save कर लो, दुकान में काम आएगा।" |
+## Format B: 45–60 s short
+The same as A, plus: after the hook, a `meter` "Problem समझो" (time or ₹ lost, starting with "मान लो"), and before the CTA
+a "पर अगर…?" edge case (what if it gets something wrong → "एक बार check कर लो"). About 140–160 words.
 
-## How to explain (the RAG reel's way)
-- **Explain first, then name it**: always "…इसी को ___ कहते हैं।" Never open with a term.
-- **One running example** from the hook to the recap (the same customer, the same product, the same price).
-- **Steps are verbs** a shop owner already uses: ढूंढो, जोड़ो, लिखो, गिनो, भेजो, याद रखो, छांटो, मिलाओ.
-- **Make it concrete with numbers**: 300 चीज़ें → 1 line; 8 सेकंड → 2 सेकंड; ₹ saved.
-- Terms: **one main concept name** (RAG, chatbot, prompt…), named after the explanation. You may add one or two step
-  names in the RAG reel's style only if each is explained first and shown on screen. Never stack terms.
-- Never use: model, LLM, token, embedding, vector, API, algorithm, neural, training data, integration, SaaS.
+## On screen: almost no reading
+- The phone screen is the picture. Outside the phone, only the rail verbs, the tag and captions.
+- `big` scenes: one emoji + ≤ 4 words + ≤ 3 words of sub.
+- The 3 rail verbs are what they'll remember: खोलो · बोलो · भेजो / खींचो · पूछो · भेजो (photo) / बोलो · चुनो · भेजो.
+
+## Words
+- **No AI terms at all.** Name only the app and the button: "Meta AI", "ChatGPT", "mic", "camera", "Copy".
+- Speak to them with **आप** and friendly commands: खोलो, दबाओ, बोलो, भेजो, देखो.
+- The words they should say into the mic go in the voice line **exactly** (so they can copy them), and the voice note bubble shows the result.
 
 ## Language and voice (pronunciation)
-- Write `say` with **Hindi in Devanagari and English words in Latin script**, exactly how the RAG reel's own
-  transcript looks: "Problem समझो। हर message पे AI पूरी list पढ़े…". This is what the brand voice (eleven_v4 + Hindi) pronounces best.
-- Write numbers **in Hindi words** in `say` (ग्यारह, तीन सौ, दो second) and as digits on screen.
-- Use **आप** for the viewer, plus the RAG reel's friendly commands: समझो, मान लो, देखो, सोचो.
-- Keep sentences to 12 words or fewer. Use commas where you want a pause; the voice follows them.
-- About 140–170 words. If it runs long, cut words; don't raise the tempo.
-- Check pronunciation: run the voice through ElevenLabs speech-to-text. Every word must come back right and none should be
-  low-confidence (logprob < −0.5). If a word is wrong, respell it in Devanagari in `say` only.
+- `say`: Hindi in Devanagari, English words in Latin script ("mic दबा के बोलो"), numbers in Hindi words (बीस किलो, चौबीस सौ).
+- Keep sentences to 12 words or fewer. Use commas for pauses.
+- Always run the speech-to-text check (see SKILL.md step 5).
 
 ## Honesty
-- Pain numbers are examples ("मान लो") and are never presented as statistics.
-- Explain how it really works; don't overpromise. Where AI can get something wrong (prices, medicine, tax), say "एक बार check कर लो".
+- Show only steps that work today on the free app; mention the region or phone if a feature depends on it.
+- The AI reply on screen must be something the tool would really produce for those words. No magic results.
+- People, shops and prices are made up.
