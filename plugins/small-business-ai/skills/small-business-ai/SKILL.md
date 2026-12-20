@@ -50,7 +50,7 @@ the mic recording, the AI reply, the payoff and the end card, and look at them. 
   be opened or downloaded), save the `script.json` next to it as `epNN-<slug>.json`, and send the MP4 with SendUserFile
   (`display: "render"`). If the working directory is a git repo, commit both on the session branch and push so they survive the session.
 - In the reply, give:
-  1. **Instagram caption**: the task in the first line in Hindi, 2–3 short lines, "🎙️ इस video में AI आवाज़ का इस्तेमाल हुआ है",
+  1. **Instagram caption**: the task in the first line in Hindi, 2–3 short lines, "WhatsApp पे दोस्तों को भेजो 📲", "🎙️ इस video में AI आवाज़ का इस्तेमाल हुआ है",
      5 hashtags (mix of Hindi and English, e.g. #दुकान #SmallBusiness #AIहिंदी #WhatsAppTips #MetaAI), and `#ad` if anything is sponsored.
   2. **YouTube Shorts title** (Hindi, searchable, ≤ 60 characters) with the same file.
   3. A short note: length, any wording you changed, and anything they should check on a real phone (see below).
@@ -77,4 +77,4 @@ Real screen recordings: `"clip": "rec/step2.mp4"` (relative to `script.json`). I
 ## Brand (fixed; never change per episode)
 Colours, fonts, header, progress bar, captions, handle, AI-voice label and end card come from `brand/brand.json` and
 `templates/reel.html`. Voice: Rahul on eleven_v4 with `language_code` hi for every episode. On screen: one big thing per scene, ≤ 6 words a line.
-To rebrand, edit only `brand/brand.json` (name, series, handle, end-card pills, WhatsApp channel link, voice).
+To rebrand, edit only `brand/brand.json` (name, series, handle, end-card pills, voice).

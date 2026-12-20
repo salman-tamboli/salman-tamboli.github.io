@@ -11,7 +11,7 @@ DataReportal 2026, Meta/Techarc). The figures are theirs; the "so" lines are des
 | Only 7% of grassroots retail MSMEs explore AI; 36% are wary of new tech | Teach one tiny task with a visible result, not "AI" in general. Free tools only. |
 | 25% prefer Hindi/regional UI; low formal schooling | Hindi voice for every word, Devanagari captions, very little on-screen reading, voice input instead of typing. |
 | 70% use YouTube for "how-to"; Instagram is for discovery | The same 9:16 file goes to Reels **and** Shorts. A longer YouTube version later. |
-| Shopkeepers rarely pay for courses | The CTA is a free WhatsApp channel, not a paid course. Money comes from sponsors and done-for-you setups. |
+| Shopkeepers rarely pay for courses | The CTA is "share this video with friends on WhatsApp" and "save it" (WhatsApp forwards spread it among other shop owners), never a paid course or a link. Money comes from sponsors and done-for-you setups. |
 | IT Rules (Feb 2026): synthetic media must be labelled; ASCI wants `#ad` | Always show the "AI आवाज़" label; add `#ad` for paid mentions. |
 
 ## Topic bank (task → tool)

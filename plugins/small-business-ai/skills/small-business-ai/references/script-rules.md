@@ -10,7 +10,7 @@ Read `audience.md` first. One episode = **one task**, done **on the phone**, **b
 | 3 | Step 2: speak | `tut` active 2 | "दूसरा, mic दबा के बोलो, ___" with the **exact words to say**, in quotes. The mic recording bar runs while they speak. | 6 |
 | 4 | Step 3: use the result | `tut` active 3 | "तीसरा, ___ तैयार। Copy करो, भेज दो।" The AI reply appears; tap. | 4 |
 | 5 | Payoff number | `big` + `stamp` | "बस ___ second, और ___।" A stamp like "Type ✕ → बोलो ✓". | 2–3 |
-| 6 | Question CTA | `cta` | "आप किस काम के लिए ___? Comment करो। पूरा तरीका WhatsApp channel पे।" | 5 |
+| 6 | Question CTA | `cta` | "आप किस काम के लिए ___? Comment करो। और ये video WhatsApp पे दोस्तों को भेजो, save कर लो।" (no links or channels: the ask is share + save) | 5 |
 About 70–80 words. Set `"target_seconds": [25, 35]`.
 
 ## Format B: 45–60 s short

@@ -49,4 +49,4 @@ The audience research (see `audience.md`) showed the viewers are smartphone-firs
 who learn "how-to" on YouTube and act in WhatsApp. A concept explainer (how RAG works) teaches them something they will
 never use. So the skill now teaches **one voice-first task per episode, shown as taps on a phone** (`tut` scene), and keeps
 the RAG reel's skeleton: hook → 3 steps on a rail → payoff number → question CTA. Added: the "AI आवाज़" label, a WhatsApp
-channel CTA, almost no on-screen reading, and no AI terms.
+share-on-WhatsApp + save CTA, almost no on-screen reading, and no AI terms.

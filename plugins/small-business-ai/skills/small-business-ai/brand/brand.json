@@ -50,10 +50,9 @@
   },
   "end_card": {
     "pills": [
-      "📲 पूरा तरीका WhatsApp channel पे",
+      "📲 WhatsApp पे दोस्तों को भेजो",
       "🔖 Save कर लो"
-    ],
-    "whatsapp_channel_url": ""
+    ]
   },
   "disclosure": "AI आवाज़",
   "_disclosure_note": "IT Rules (Feb 2026) need synthetic voice/visuals labelled. Shown top-right on every frame. Add #ad to captions for paid mentions."
