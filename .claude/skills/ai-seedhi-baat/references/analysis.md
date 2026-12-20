@@ -21,14 +21,25 @@ Both reels: 1080×1920, about 1 minute, dark background, one bright accent colou
 - **Strengths:** Hindi, a tight story order, every episode looks the same (a template), and cheap to make every week.
 - **Weak for us:** still about 6 English tech terms (chunks, embedding, vector database...), a developer audience, a cold hacker-green palette.
 
-## Verdict: start from Reel B and borrow from Reel A
-| Need | Pick | Why |
+## Verdict: follow Reel B's pattern and way of explaining
+After seeing the first draft, the decision is to follow **Reel B (the RAG reel)** for both the story order and the
+way it builds understanding, with only the examples changed to shop moments:
+
+| Element | From Reel B | Our version |
 |---|---|---|
-| Hindi, made every week, one brand | **B's template** | Code-rendered, so every episode is pixel-consistent and one script can make one video |
-| Story order | **B** | Hook question → problem (with ₹) → simple idea → 3 steps → before/after → question CTA |
-| Teaching device | **B's 3-step rail + A's one growing metaphor** | The rail gives structure; one shop analogy (a helper with your rate list) replaces the jargon |
-| Captions | **B's spoken/upcoming split + A's underlined key word** | Easy to read along; the key word sticks |
-| Ending | **A's one action + B's question CTA** | The shop owner gets one thing to do tomorrow, and the channel gets comments |
-| Palette | **Neither** | Warm marigold on dark brown: Indian, trustworthy, not "hacker" |
-| Pace | **Slower than both** | ≤3.2 words/s; the audience is not tech-savvy |
-| Jargon | **Stricter than B** | At most **one** English tech term per video, always after the analogy |
+| Hook | "Interviewer ने पूछा … कैसे?" | "एक दुकानदार ने पूछा … कैसे?" with the result in a WhatsApp chat |
+| Instant answer | "पूरी PDF पढ़ता ही नहीं, बस सही page। इसी को RAG कहते हैं" | Same line, shop version ("पूरी rate list नहीं, बस सही line") |
+| Problem | "Problem समझो" + time and ₹ meter | Same |
+| Solution | 3 named steps on a persistent rail, one running example | Same: "ढूंढो, जोड़ो, लिखो" |
+| Recap | "ढूंढो, जोड़ो, लिखो। यही है RAG। 500 नहीं, 3 pages" | Same, with a stamp "300 ✕ → 1 line ✓" |
+| Ending | "पर अगर…? कैसे fix करोगे? Comment + save" | Same, with an edge case from the shop |
+| Look | Code template, header, progress bar, tags, captions | Same template; warm marigold palette instead of hacker green |
+| Voice | Natural Hinglish narrator, ~3.5 words/s | ElevenLabs eleven_v4 + Hindi, "Rahul" Hinglish voice, about 3 words/s |
+
+Only one thing is kept from Reel A: a single accent colour with the key word underlined in captions.
+Dropped from the first draft: the "before/after" and "do this tomorrow" scenes, which Reel B doesn't have.
+
+## Voice test (10 combinations, same line)
+eleven_multilingual_v2 (first draft) had Hindi pronunciation problems the user heard. eleven_v4 with `language_code: hi` transcribed back
+perfectly for every voice; Rahul (K0JkRcnnqtJOP749opMo) had the highest confidence and the most natural pace,
+so he's the brand voice. eleven_v4 ignores `speed`, so `tempo` in brand.json speeds the audio (pitch kept).

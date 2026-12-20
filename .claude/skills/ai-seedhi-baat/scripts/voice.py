@@ -65,11 +65,14 @@ def main():
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
                         "-t", f"{audio_len + TAIL:.2f}", str(out / "voice.mp3")], check=True)
     else:
-        body = json.dumps({
+        payload = {
             "text": full,
             "model_id": v["model_id"],
             "voice_settings": {k: v[k] for k in ("stability", "similarity_boost", "style", "speed") if k in v},
-        }).encode()
+        }
+        if v.get("language_code"):
+            payload["language_code"] = v["language_code"]  # forces Hindi pronunciation of Devanagari words
+        body = json.dumps(payload).encode()
         req = urllib.request.Request(
             f"https://api.elevenlabs.io/v1/text-to-speech/{v['voice_id']}/with-timestamps?output_format=mp3_44100_128",
             data=body, method="POST",
@@ -81,11 +84,15 @@ def main():
         al = res.get("normalized_alignment") or res["alignment"]
         if "".join(al["characters"]) != full:  # fall back to raw alignment if normalised text differs
             al = res["alignment"]
-        chars, starts, ends = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
+        tempo = float(v.get("tempo", 1.0))
+        chars = al["characters"]
+        starts = [x / tempo for x in al["character_start_times_seconds"]]
+        ends = [x / tempo for x in al["character_end_times_seconds"]]
         audio_len = ends[-1]
-        # loudness to reel standard (-14 LUFS) and add the tail
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af",
-                        f"loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={TAIL}", "-ar", "44100", str(out / "voice.mp3")], check=True)
+        # tempo (pitch kept), loudness to reel standard (-14 LUFS), then the tail
+        af = (f"atempo={tempo}," if abs(tempo - 1) > 1e-3 else "") + f"loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={TAIL}"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af", af, "-ar", "44100",
+                        "-t", f"{audio_len + TAIL:.3f}", str(out / "voice.mp3")], check=True)
 
     # scene boundaries from the first character of each scene's text
     def t_at(ci):

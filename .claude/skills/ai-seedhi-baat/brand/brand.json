@@ -6,13 +6,14 @@
   "handle": "@aiseedhibaat",
   "voice": {
     "provider": "elevenlabs",
-    "voice_id": "HH8sIQq8WOcER3Nu118i",
-    "voice_name": "Raju - Warm, Friendly (Hindi)",
-    "model_id": "eleven_multilingual_v2",
+    "voice_id": "K0JkRcnnqtJOP749opMo",
+    "voice_name": "Rahul - Hinglish (young, casual narrator; ElevenLabs voice library)",
+    "model_id": "eleven_v4",
+    "language_code": "hi",
     "stability": 0.5,
     "similarity_boost": 0.8,
-    "style": 0.25,
-    "speed": 0.95
+    "tempo": 1.08,
+    "_why": "eleven_v4 + language_code hi gave the cleanest Hindi in a 10-voice test; multilingual_v2 had Hindi pronunciation problems. v4 ignores 'speed', so 'tempo' speeds the audio with ffmpeg (pitch kept)."
   },
   "colors": {
     "bg": "#14110D",
@@ -29,10 +30,24 @@
   },
   "fonts": {
     "family": "Mukta",
-    "weights": [400, 600, 800]
+    "weights": [
+      400,
+      600,
+      800
+    ]
   },
-  "format": { "width": 1080, "height": 1920, "fps": 30 },
-  "pace": { "target_seconds": [40, 60], "words_per_second_max": 3.2 },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "pace": {
+    "target_seconds": [
+      45,
+      65
+    ],
+    "words_per_second_max": 3.4
+  },
   "end_card": {
     "save_line": "Save कर लो — दुकान में काम आएगा",
     "follow_line": "Follow करो, हर हफ्ते एक AI ट्रिक"
