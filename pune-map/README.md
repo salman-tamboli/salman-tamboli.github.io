@@ -43,7 +43,7 @@ node render/shots.mjs shots.json
 | `--look` | `map` `real` `night` `satellite` |
 | `--hide` | `icons,areas,streets,shops,buildings,trees,traffic,metro,terrain,focus` |
 | `--lang` | `both` `en` `mr` |
-| others | `--size` `--dur` `--fps` `--zoom` (+ closer, - wider) `--bearing` `--pitch` `--at` (one frame's second) `--credit` (corner: `bl` `br` `tl` `tr`) `--jobs` |
+| others | `--size` `--dur` `--fps` `--zoom` (+ closer, - wider) `--bearing` `--pitch` `--at` (one frame's second) `--credit` (corner: `bl` `br` `tl` `tr`) `--safe-bottom 25` `--safe-top 15` (percent kept free for captions) `--jobs` |
 
 From other code: `PuneMap.create(element, options)`, then `map.shot('orbit', 'shaniwar', { dur: 6 })` and `await map.frame(seconds)`. A frame depends only on the shot and the time, so frames can be rendered in any order.
 

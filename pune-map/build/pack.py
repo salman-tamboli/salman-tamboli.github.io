@@ -6,7 +6,7 @@ for f in sorted(glob.glob(f'{R}/data/tiles/*/*/*/*.pbf')+glob.glob(f'{R}/data/de
 for f in glob.glob(f'{R}/fonts/*/*.pbf'): q=os.path.splitext(f)[0].split('/'); P['fonts'].append([f'fonts/{q[-2]}/{q[-1]}',b(f)])
 os.makedirs(f'{D}/packs',exist_ok=True); os.makedirs(f'{D}/data',exist_ok=True)
 for k,v in P.items(): open(f'{D}/packs/{k}.json','w').write('[\n'+',\n'.join(json.dumps(r) for r in v)+'\n]')
-for f in ['style.js','map.js','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/mp4-muxer.js','fonts/mukta_Medium.ttf','fonts/mukta_Bold.ttf']+['data/'+x for x in ('icons.json','places.json','areas.json','traffic.json','trains.json')]:
+for f in ['style.js','map.js','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/mp4-muxer.js','fonts/mukta_Medium.ttf','fonts/mukta_Bold.ttf']+['data/'+x for x in ('icons.json','places.json','areas.json','aliases.json','traffic.json','trains.json')]:
     os.makedirs(os.path.dirname(f'{D}/{f}') or D,exist_ok=True); shutil.copy(f'{R}/{f}',f'{D}/{f}')
 shutil.copy(f'{R}/data/landmarks.geojson',f'{D}/data/landmarks.json')
 s=open(f'{D}/map.js').read(); open(f'{D}/map.js','w').write(s.replace('landmarks.geojson','landmarks.json'))

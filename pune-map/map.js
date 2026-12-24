@@ -2,11 +2,11 @@
 class PuneMap {
   static async create(el, o = {}) { const p = new PuneMap(); await p.init(el, o); return p; }
   async init(el, o) {
-    this.el = el; this.root = o.root || ''; this.theme = o.theme || 'map'; this.lang = o.lang || 'both'; this.hidden = new Set(o.hidden || []); this.focusOn = o.focus !== false; this.t = 0; this.live = o.live !== false; this.ready = Promise.resolve(); this.credit = true; this.creditPos = o.creditPos;
+    this.el = el; this.root = o.root || ''; this.theme = o.theme || 'map'; this.lang = o.lang || 'both'; this.hidden = new Set(o.hidden || []); this.focusOn = o.focus !== false; this.t = 0; this.live = o.live !== false; this.ready = Promise.resolve(); this.credit = true; this.creditPos = o.creditPos; this.safe = o.safe || {};          // safe: { top, bottom } share of the frame kept free of names
     const R = this.root, get = (f, n) => fetch(R + 'data/' + f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); });
     const note = o.progress || (() => {});
     note('Loading landmarks');
-    [this.icons, this.places, this.landmarks, this.tr, this.trains, this.areas] = await Promise.all([get('icons.json'), get('places.json'), get('landmarks.geojson'), get('traffic.json'), get('trains.json'), get('areas.json')]);
+    [this.icons, this.places, this.landmarks, this.tr, this.trains, this.areas, this.alias] = await Promise.all([get('icons.json'), get('places.json'), get('landmarks.geojson'), get('traffic.json'), get('trains.json'), get('areas.json'), get('aliases.json')]);
     await Promise.all(['600 16px Mukta', '700 16px Mukta'].map(f => document.fonts.load(f, 'Pune पुणे')));
     this.prepTraffic(); if (o.packed) this.packs = new Map();
     if (!PuneMap.proto) { PuneMap.proto = true;
@@ -50,12 +50,17 @@ class PuneMap {
   // ---------- places
   find(q) {
     const s = q.trim().toLowerCase(); if (!s) return [];
+    const alt = this.alias.reduce((q, [a, b]) => q.includes(a) ? q.replace(a, b) : q, s); if (alt !== s) { const A = this.find(alt), seen = new Set(A.map(x => x.n + x.lat)); return A.concat(this.search(s).filter(x => !seen.has(x.n + x.lat))).slice(0, 30); }
+    return this.search(s);
+  }
+  search(s) {
     const score = n => { n = n.toLowerCase(); return n === s ? 0 : n.startsWith(s) ? 1 : n.includes(' ' + s) ? 2 : n.includes(s) ? 3 : 9; };
     const A = this.icons.map(i => ({ ...i, sc: Math.min(score(i.n), score(i.mr)) - .5 })), order = { Landmark: 0, Area: 1, Peth: 1, Monument: 2, Chowk: 2, Hill: 2 };
     const B = this.places.map(([n, mr, cat, lon, lat, z]) => ({ n, mr, cat, lon, lat, z, h: 12, sc: Math.min(score(n), mr ? score(mr) : 9) + (order[cat] ?? 4) * .1 }));
     return A.concat(B).filter(x => x.sc < 8).sort((a, b) => a.sc - b.sc || a.n.length - b.n.length).slice(0, 30);
   }
-  place(q) { if (typeof q !== 'string') return q; const m = q.match(/^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)(?:\s*,\s*([\d.]+))?\s*(?:\|(.*))?$/); if (m) return { n: m[4] || '', mr: '', lat: +m[1], lon: +m[2], z: +(m[3] || 16.6), h: 12, cat: 'Point' }; return this.icons.find(i => i.id === q) || this.find(q)[0]; }
+  place(q) { if (typeof q !== 'string') return q; const m = q.match(/^\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)(?:\s*,\s*([\d.]+))?\s*(?:\|([^|]*)(?:\|(.*))?)?$/); if (m) return { n: m[4] || '', mr: m[5] || this.marathi(m[4], +m[2], +m[1]), lat: +m[1], lon: +m[2], z: +(m[3] || 16.6), h: 12, cat: 'Point' }; return this.icons.find(i => i.id === q) || this.find(q)[0]; }
+  marathi(n, lon, lat) { const k = (n || '').toLowerCase(), hit = [...this.icons.map(i => [i.n, i.mr, i.lon, i.lat]), ...this.areas, ...this.places.map(p => [p[0], p[1], p[3], p[4]])].find(a => a[1] && a[0].toLowerCase() === k && Math.hypot((a[2] - lon) * 105567, (a[3] - lat) * 110650) < 1500); return hit ? hit[1] : ''; }
   setPlace(p) { this.cur = p; this.drawFocus(); }
   drawFocus() {
     const s = this.map.getSource('focus'), p = this.cur; if (!s) return;
@@ -141,7 +146,10 @@ class PuneMap {
     const g = this.map.getCanvas(), c = this.ov; if (c.width !== g.width || c.height !== g.height) { c.width = g.width; c.height = g.height; }
     const x = c.getContext('2d'), W = this.el.clientWidth, H = this.el.clientHeight, S = g.width / W; x.setTransform(S, 0, 0, S, 0, 0); x.clearRect(0, 0, W, H);
     const u = Math.max(.85, Math.min(1.25, Math.min(W, H) / 540)), dark = this.theme === 'night', z = this.map.getZoom(), pitch = this.map.getPitch() * Math.PI / 180, b = this.map.getBearing() * Math.PI / 180, B = this.map.getCenter();
-    const used = [], T = THEMES[this.theme], ahead = (lon, lat, far) => { const ex = (lon - B.lng) * 105567, ny = (lat - B.lat) * 110650, fwd = ex * Math.sin(b) + ny * Math.cos(b), mpp = .0708 * 2 ** (20 - z); return fwd > -H * mpp * 1.2 && fwd < H * mpp * far; };
+    const used = [], cs = this.credit ? '© OpenStreetMap contributors · Overture Maps' + (this.theme === 'satellite' ? ' · Esri, Maxar' : '') : '', cp = (this.safe.bottom && (this.creditPos || 'bl')[0] === 'b' ? 't' : this.safe.top && this.creditPos?.[0] === 't' ? 'b' : (this.creditPos || 'bl')[0]) + (this.creditPos || 'bl')[1];
+    x.font = `500 ${9.5 * u}px Mukta, sans-serif`; if (cs) { const w = x.measureText(cs).width + 9, y = cp[0] === 't' ? 0 : H - 14 * u - 6; used.push([cp[1] === 'r' ? W - w : 0, y, cp[1] === 'r' ? W : w, y + 14 * u + 6]); }
+    if (this.safe.bottom) used.push([0, H * (1 - this.safe.bottom), W, H]); if (this.safe.top) used.push([0, 0, W, H * this.safe.top]);
+    const T = THEMES[this.theme], ahead = (lon, lat, far) => { const ex = (lon - B.lng) * 105567, ny = (lat - B.lat) * 110650, fwd = ex * Math.sin(b) + ny * Math.cos(b), mpp = .0708 * 2 ** (20 - z); return fwd > -H * mpp * 1.2 && fwd < H * mpp * far; };
     if (!this.hidden.has('icons')) {
       const L = []; const cur = this.cur, all = cur && cur.n && !this.icons.includes(cur) && !this.icons.some(i => i.n === cur.n) ? [...this.icons, cur] : this.icons;
       for (const i of all) {
@@ -154,7 +162,8 @@ class PuneMap {
       for (const l of L.slice(0, 40)) {
         const n = this.lang === 'mr' ? l.i.mr || l.i.n : l.i.n, m = this.lang === 'both' && l.i.mr && l.i.mr !== l.i.n ? l.i.mr : '', f = (l.me ? 19 : 14.5) * u; x.font = `700 ${f}px Mukta, sans-serif`; const w1 = x.measureText(n).width; x.font = `600 ${f * .84}px Mukta, sans-serif`; const w = Math.max(w1, m ? x.measureText(m).width : 0) + 20 * u, h = f * (m ? 2.28 : 1.42) + 5 * u;
         let X = Math.max(6, Math.min(W - w - 6, l.x - w / 2)), Y = l.top - h; if (l.me) Y = Math.max(H * .06, Y); if (Y < 2) continue;
-        if (used.some(r => X < r[2] + 6 && X + w > r[0] - 6 && Y < r[3] + 5 && Y + h > r[1] - 5)) continue; used.push([X, Y, X + w, Y + h]);
+        if (l.me && this.safe.bottom) Y = Math.min(Y, H * (1 - this.safe.bottom) - h - 6); if (l.me && this.safe.top) Y = Math.max(Y, H * this.safe.top + 6);
+        if (!l.me && used.some(r => X < r[2] + 6 && X + w > r[0] - 6 && Y < r[3] + 5 && Y + h > r[1] - 5)) continue; used.push([X, Y, X + w, Y + h]);
         const ink = l.me ? '#ffffff' : dark ? '#f3f5fb' : '#20262d', bg = l.me ? '#16348c' : dark ? 'rgba(20,29,51,.94)' : 'rgba(255,255,255,.96)';
         x.strokeStyle = l.me ? '#16348c' : dark ? '#c5cfe8' : '#39424c'; x.lineWidth = l.me ? 2.6 : 1.6; if (l.x > X + 4 && l.x < X + w - 4) { x.beginPath(); x.moveTo(l.x, Y + h - 1); x.lineTo(l.x, l.top + 14 * u); x.stroke(); x.fillStyle = l.me ? '#e8641b' : x.strokeStyle; x.beginPath(); x.arc(l.x, l.top + 15 * u, l.me ? 4.4 : 2.8, 0, 7); x.fill(); }
         x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8 * S; x.shadowOffsetY = 2 * S; x.fillStyle = bg; x.beginPath(); x.roundRect(X, Y, w, h, 7 * u); x.fill(); x.restore();
@@ -171,7 +180,7 @@ class PuneMap {
         A.forEach((a, i) => { x.font = `${i ? 600 : 700} ${i ? f * .86 : f}px Mukta, sans-serif`; const y = Y + f * 1.18 * (i + .5); x.strokeStyle = T.halo; x.lineWidth = 4.2 * u; x.strokeText(a, p.x, y); x.fillStyle = r < 3 ? T.place : T.place2; x.fillText(a, p.x, y); });
       }
     }
-    if (this.credit) { const s = '© OpenStreetMap contributors · Overture Maps' + (this.theme === 'satellite' ? ' · Esri, Maxar' : ''); x.font = `500 ${9.5 * u}px Mukta, sans-serif`; const cp = this.creditPos || 'bl', X = cp[1] === 'r' ? W - 9 : 9, Y = cp[0] === 't' ? 9 + 9.5 * u : H - 8; x.textAlign = cp[1] === 'r' ? 'right' : 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = 2.6; x.strokeStyle = dark ? 'rgba(8,13,27,.8)' : 'rgba(255,255,255,.8)'; x.fillStyle = dark ? '#c5cfe8' : '#3a4148'; x.strokeText(s, X, Y); x.fillText(s, X, Y); }
+    if (cs) { x.font = `500 ${9.5 * u}px Mukta, sans-serif`; const X = cp[1] === 'r' ? W - 9 : 9, Y = cp[0] === 't' ? 9 + 9.5 * u : H - 8; x.textAlign = cp[1] === 'r' ? 'right' : 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = 2.6; x.strokeStyle = dark ? 'rgba(8,13,27,.8)' : 'rgba(255,255,255,.8)'; x.fillStyle = dark ? '#c5cfe8' : '#3a4148'; x.strokeText(cs, X, Y); x.fillText(cs, X, Y); }
   }
   compose(w, h) { const c = this.cc ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.drawImage(this.map.getCanvas(), 0, 0, w, h); x.drawImage(this.ov, 0, 0, w, h); return c; }
 
