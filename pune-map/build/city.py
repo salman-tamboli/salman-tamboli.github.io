@@ -159,7 +159,7 @@ def buildings():
     fl=np.where((ind==1)&~hi,1.6+u*1.2,fl); fl=np.where((ind==2)&(A>500),5+u*9,fl)
     H=np.round(np.floor(fl)*3.1+.6+u,1)
     for i,r in enumerate(R):
-        if r[5] and r[5]<130: H[i]=r[5]
+        if r[5] and r[5]<130 and not (r[6] and r[5]>5.5*r[6]): H[i]=r[5]      # 60 m with 4 floors was entered in feet: trust the floors
         elif r[6] and not (old[i] and r[6]>9): H[i]=r[6]*3.15+1
         elif r[3]=='train_station': H[i]=19 if A[i]>900 else 9
     for x,y,r,mn,h in [(73.9515,18.5515,330,2500,48),(73.9480,18.5521,190,500,64),(73.9271,18.5155,330,1200,46),(73.9471,18.5170,130,300,72)]:   # EON, World Trade Center, Cybercity, Amanora Future Towers
