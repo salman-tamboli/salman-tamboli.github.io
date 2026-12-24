@@ -2,7 +2,7 @@
 class PuneMap {
   static async create(el, o = {}) { const p = new PuneMap(); await p.init(el, o); return p; }
   async init(el, o) {
-    this.el = el; this.root = o.root || ''; this.theme = o.theme || 'map'; this.lang = o.lang || 'both'; this.hidden = new Set(o.hidden || []); this.focusOn = o.focus !== false; this.t = 0; this.live = o.live !== false; this.ready = Promise.resolve(); this.credit = true;
+    this.el = el; this.root = o.root || ''; this.theme = o.theme || 'map'; this.lang = o.lang || 'both'; this.hidden = new Set(o.hidden || []); this.focusOn = o.focus !== false; this.t = 0; this.live = o.live !== false; this.ready = Promise.resolve(); this.credit = true; this.creditPos = o.creditPos;
     const R = this.root, get = (f, n) => fetch(R + 'data/' + f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); });
     const note = o.progress || (() => {});
     note('Loading landmarks');
@@ -171,7 +171,7 @@ class PuneMap {
         A.forEach((a, i) => { x.font = `${i ? 600 : 700} ${i ? f * .86 : f}px Mukta, sans-serif`; const y = Y + f * 1.18 * (i + .5); x.strokeStyle = T.halo; x.lineWidth = 4.2 * u; x.strokeText(a, p.x, y); x.fillStyle = r < 3 ? T.place : T.place2; x.fillText(a, p.x, y); });
       }
     }
-    if (this.credit) { const s = '© OpenStreetMap contributors · Overture Maps' + (this.theme === 'satellite' ? ' · Esri, Maxar' : ''); x.font = `500 ${9.5 * u}px Mukta, sans-serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = 2.6; x.strokeStyle = dark ? 'rgba(8,13,27,.8)' : 'rgba(255,255,255,.8)'; x.fillStyle = dark ? '#c5cfe8' : '#3a4148'; x.strokeText(s, 9, H - 8); x.fillText(s, 9, H - 8); }
+    if (this.credit) { const s = '© OpenStreetMap contributors · Overture Maps' + (this.theme === 'satellite' ? ' · Esri, Maxar' : ''); x.font = `500 ${9.5 * u}px Mukta, sans-serif`; const cp = this.creditPos || 'bl', X = cp[1] === 'r' ? W - 9 : 9, Y = cp[0] === 't' ? 9 + 9.5 * u : H - 8; x.textAlign = cp[1] === 'r' ? 'right' : 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = 2.6; x.strokeStyle = dark ? 'rgba(8,13,27,.8)' : 'rgba(255,255,255,.8)'; x.fillStyle = dark ? '#c5cfe8' : '#3a4148'; x.strokeText(s, X, Y); x.fillText(s, X, Y); }
   }
   compose(w, h) { const c = this.cc ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.drawImage(this.map.getCanvas(), 0, 0, w, h); x.drawImage(this.ov, 0, 0, w, h); return c; }
 

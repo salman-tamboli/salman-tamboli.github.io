@@ -103,7 +103,7 @@ const opts = () => ({ dur:S.dur, zoom:S.zoom, bearing:S.bearing, to:S.shot === '
 const key = p => p.id || `${p.lat},${p.lon},${p.z}|${p.n}`, q = s => /[^\w.,-]/.test(s) ? `"${s.replace(/["$`\\]/g, '')}"` : s;
 function command() {
   const [w, h] = SIZE[S.frame];
-  return `node pune-map/render/render.mjs --place ${q(key(cur))} --shot ${S.shot}${S.shot === 'travel' ? ' --to ' + q(key(to)) : ''} --look ${S.look} --size ${w}x${h} --dur ${S.dur}${S.zoom ? ' --zoom ' + S.zoom : ''}${S.bearing !== 24 ? ' --bearing ' + S.bearing : ''}${S.lang !== 'both' ? ' --lang ' + S.lang : ''}${S.off.length ? ' --hide ' + S.off.join(',') : ''} --out pune.mp4`;
+  return `node render/render.mjs --place ${q(key(cur))} --shot ${S.shot}${S.shot === 'travel' ? ' --to ' + q(key(to)) : ''} --look ${S.look} --size ${w}x${h} --dur ${S.dur}${S.zoom ? ' --zoom ' + S.zoom : ''}${S.bearing !== 24 ? ' --bearing ' + S.bearing : ''}${S.lang !== 'both' ? ' --lang ' + S.lang : ''}${S.off.length ? ' --hide ' + S.off.join(',') : ''} --out pune.mp4`;
 }
 function paint() {
   for (const [id, k] of [['look','look'], ['lang','lang'], ['frame','frame'], ['shots','shot']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === S[k]);

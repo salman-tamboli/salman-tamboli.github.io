@@ -1,4 +1,4 @@
-# Pune map
+# Pune 3D Map
 
 A detailed 3D map of Pune, drawn in code, for use in videos. Any place, any angle, any format.
 
@@ -7,23 +7,33 @@ A detailed 3D map of Pune, drawn in code, for use in videos. Any place, any angl
 Studio (search, pick a look and a camera move, save a still or MP4):
 
 ```bash
-node pune-map/render/server.mjs 8080
+node render/server.mjs 8080
 ```
 
 Then open http://localhost:8080/ in Chrome or Edge.
 
-Command line (needs Node with Playwright's Chromium, and ffmpeg):
+Run the commands from this folder. Command line (needs Node with Playwright's Chromium, and ffmpeg):
 
 ```bash
-node pune-map/render/render.mjs --place "Shaniwar Wada" --shot orbit --look real --size 1080x1920 --dur 6 --out shaniwar.mp4
+node render/render.mjs --place "Shaniwar Wada" --shot orbit --look real --size 1080x1920 --dur 6 --out shaniwar.mp4
 ```
 
 ```bash
-node pune-map/render/render.mjs --place parvati --shot travel --to "Hinjawadi IT Park" --look night --size 1920x1080 --dur 8 --out travel.mp4
+node render/render.mjs --place parvati --shot travel --to "Hinjawadi IT Park" --look night --size 1920x1080 --dur 8 --out travel.mp4
 ```
 
 ```bash
-node pune-map/render/render.mjs --place "18.5078,73.8606,16|Bhavani Peth" --shot still --out frame.png
+node render/render.mjs --place "18.5078,73.8606,16|Bhavani Peth" --shot still --out frame.png
+```
+
+Find the exact place first, then build a video from several shots:
+
+```bash
+node render/find.mjs "kothrud"
+```
+
+```bash
+node render/shots.mjs shots.json
 ```
 
 | Option | Values |
@@ -33,7 +43,7 @@ node pune-map/render/render.mjs --place "18.5078,73.8606,16|Bhavani Peth" --shot
 | `--look` | `map` `real` `night` `satellite` |
 | `--hide` | `icons,areas,streets,shops,buildings,trees,traffic,metro,terrain,focus` |
 | `--lang` | `both` `en` `mr` |
-| others | `--size` `--dur` `--fps` `--zoom` (+ closer, - wider) `--bearing` `--pitch` `--at` (one frame's second) `--jobs` |
+| others | `--size` `--dur` `--fps` `--zoom` (+ closer, - wider) `--bearing` `--pitch` `--at` (one frame's second) `--credit` (corner: `bl` `br` `tl` `tr`) `--jobs` |
 
 From other code: `PuneMap.create(element, options)`, then `map.shot('orbit', 'shaniwar', { dur: 6 })` and `await map.frame(seconds)`. A frame depends only on the shot and the time, so frames can be rendered in any order.
 
@@ -46,7 +56,9 @@ From other code: `PuneMap.create(element, options)`, then `map.shot('orbit', 'sh
 
 ## Credit to keep in every video
 
-`© OpenStreetMap contributors · Overture Maps` is drawn at the bottom left of each export (the licence asks for it). If you cover it, put it in the description. The satellite look also needs `Esri, Maxar`; check Esri's terms before using it in paid work. Nothing here comes from Google Maps.
+`© OpenStreetMap contributors · Overture Maps` is drawn at the bottom left of each export (the licence asks for it). If captions would cover it, move it to another corner or show it in the end credits. The satellite look also needs `Esri, Maxar`; check Esri's terms before using it in paid work. Nothing here comes from Google Maps.
+
+The data in `data/` is an ODbL database: anyone who shares a changed copy of it must keep the same licence and credit. Videos and images made from it only need the credit.
 
 Sources: Overture Maps 2026-12-16 (OpenStreetMap, Google Open Buildings and Microsoft footprints; ODbL), AWS Terrain Tiles (elevation), Noto Sans and Mukta (OFL), MapLibre GL JS (BSD), mp4-muxer (MIT).
 
