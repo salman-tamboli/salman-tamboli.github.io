@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pune map studio</title>
+<meta name="claude:search" content="A detailed 3D map of Pune for making videos. Search any area, chowk, temple, road or metro station, pick a look (map, real, night) and a camera move, then save a still or an MP4 in 9:16, 16:9 or 1:1. Full-screen map with real building footprints, 3D landmarks, moving traffic and Marathi and English labels.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+@font-face{font-family:Mukta;font-weight:500 600;src:url(fonts/mukta_Medium.ttf)}
+@font-face{font-family:Mukta;font-weight:700;src:url(fonts/mukta_Bold.ttf)}
+:root{color-scheme:light;--blue:#16348c;--saf:#e8641b;--ink:#1d232b;--mute:#59626d;--line:#d9dde3;--soft:#eef1f6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:336px minmax(0,1fr);background:#c9ced6;color:var(--ink);font:16px/1.4 Mukta,system-ui,sans-serif;overflow:hidden}
+aside{background:#fff;overflow-y:auto;display:flex;flex-direction:column;z-index:5}
+header{background:var(--blue);color:#fff;padding:14px 18px 12px}
+h1{margin:0;font-size:27px;line-height:1.1;font-weight:700}
+header p{margin:2px 0 0;font-size:15px;opacity:.88}
+section{padding:12px 18px;border-top:1px solid var(--line)}
+section:first-of-type{border:0}
+h2{margin:0 0 7px;font-size:16px;font-weight:700}
+input,select,button{font:inherit;color:inherit}
+input[type=search],select{width:100%;height:44px;border:1.5px solid #aeb6c1;border-radius:8px;padding:0 12px;background:#fff}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--saf);outline-offset:1px}
+#results{list-style:none;margin:6px 0 0;padding:0;max-height:272px;overflow-y:auto;border-radius:8px}
+#results:empty{display:none}
+#results button{width:100%;min-height:44px;text-align:left;padding:5px 10px;border-radius:7px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+#results button:hover,#results button[aria-selected=true]{background:var(--soft)}
+#results small{color:var(--mute);font-size:13px;flex:none}
+#results span span{display:block;color:var(--mute);font-size:14px;line-height:1.2}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:9px;padding:3px;gap:2px}
+.seg button{height:40px;border-radius:7px;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+#shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#shots button{height:44px;border-radius:8px;background:var(--soft);font-size:15px}
+#shots button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;margin-top:9px}.row label{flex:1;font-size:15px}
+.row output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.4em;text-align:right}
+input[type=range]{width:100%;accent-color:var(--blue);height:30px;margin:0}
+#layers{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#layers label{display:flex;gap:9px;align-items:center;min-height:38px;font-size:15px;cursor:pointer}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);margin:0;flex:none}
+.go{height:46px;border-radius:9px;font-weight:700;flex:1;background:var(--soft)}
+.go.main{background:var(--saf);color:#fff}
+.go:disabled{opacity:.5;cursor:default}
+#cmd{display:block;background:#1d232b;color:#f2f4f8;border-radius:8px;padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;margin-top:8px}
+#msg{min-height:1.4em;font-size:15px;margin:8px 0 0;color:var(--mute)}
+#bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:6px}#bar i{display:block;height:100%;width:0;background:var(--saf)}
+main{position:relative;display:grid;place-items:center;overflow:hidden}
+#map{position:relative;width:100%;height:100%;background:#d3cbb8}
+#map.framed{box-shadow:0 0 0 3px #fff,0 12px 40px rgba(20,30,50,.35)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#f2f0eb;z-index:9;font-size:18px}
+#load b{display:block;font-size:46px;line-height:1.1;color:var(--blue)}
+.maplibregl-ctrl-group button{width:40px;height:40px}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:52vh minmax(0,1fr)}main{order:-1}header{padding:10px 18px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<aside>
+  <header><h1>Pune map studio</h1><p>पुणे · any place, any angle, ready for video</p></header>
+  <section>
+    <h2><label for="q">Place</label></h2>
+    <input id="q" type="search" autocomplete="off" placeholder="Shaniwar Wada, FC Road, कसबा पेठ">
+    <ul id="results"></ul>
+  </section>
+  <section><h2>Look</h2><div class="seg" id="look"></div></section>
+  <section><h2>Camera move</h2><div id="shots"></div>
+    <div id="towrap" hidden><div class="row"><input id="to" type="search" list="tolist" aria-label="Travel to" placeholder="Travel to"><datalist id="tolist"></datalist></div></div>
+    <div class="row"><label for="dur">Length</label><output id="durv"></output></div><input id="dur" type="range" min="2" max="15" step="1">
+    <div class="row"><label for="zoom">Closeness</label><output id="zoomv"></output></div><input id="zoom" type="range" min="-3" max="2" step="0.25">
+    <div class="row"><label for="bearing">Facing</label><output id="bearingv"></output></div><input id="bearing" type="range" min="-180" max="180" step="5">
+    <div class="row"><button class="go" id="play">Play move</button></div>
+  </section>
+  <section><h2>Show on map</h2><div id="layers"></div></section>
+  <section><h2>Label language</h2><div class="seg" id="lang"></div></section>
+  <section><h2>Video frame</h2><div class="seg" id="frame"></div>
+    <div class="row"><button class="go" id="png">Save still</button><button class="go main" id="mp4">Save MP4</button></div>
+    <div id="bar" hidden><i></i></div><p id="msg" role="status"></p>
+    <details id="cmdwrap"><summary>Same shot from the command line</summary><code id="cmd"></code><div class="row"><button class="go" id="copy">Copy command</button></div></details>
+  </section>
+</aside>
+<main><div id="map"></div><div id="load"><b>पुणे</b><span id="loadmsg">Loading the map</span></div></main>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script src="style.js"></script>
+<script src="map.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), KEY = 'pune-map-studio';
+const LOOKS = { map:'Map', real:'Real', night:'Night', satellite:'Satellite' }, LANGS = { both:'Both', en:'English', mr:'मराठी' };
+const SHOTS = { flyin:'Fly in', orbit:'Orbit', push:'Push in', tilt:'Tilt up', glide:'Glide', travel:'Travel', pullout:'Pull out', top:'Top view', still:'Still' };
+const FRAMES = { full:'Full', '9:16':'9:16', '16:9':'16:9', '1:1':'1:1' }, SIZE = { full:[1920,1080], '9:16':[1080,1920], '16:9':[1920,1080], '1:1':[1080,1080] };
+const LAYERS = { icons:'Landmark names', areas:'Area names', streets:'Road names', shops:'Local places', buildings:'3D buildings', trees:'Trees', traffic:'Moving traffic', metro:'Metro lines', terrain:'Hills', focus:'Highlight ring' };
+let S = { place:'shaniwar', to:'parvati', look:'real', lang:'both', shot:'orbit', dur:6, zoom:0, bearing:24, frame:'9:16', off:[] };
+try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+if (window.PUNE_PACKED) delete LOOKS.satellite;                         // the hosted copy cannot load outside images
+if (!LOOKS[S.look]) S.look = 'real';
+let P, busy = false, stop = false, cur, to;
+const msg = t => $('msg').textContent = t, save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const opts = () => ({ dur:S.dur, zoom:S.zoom, bearing:S.bearing, to:S.shot === 'travel' ? to : undefined });
+const key = p => p.id || `${p.lat},${p.lon},${p.z}|${p.n}`, q = s => /[^\w.,-]/.test(s) ? `"${s.replace(/["$`\\]/g, '')}"` : s;
+function command() {
+  const [w, h] = SIZE[S.frame];
+  return `node pune-map/render/render.mjs --place ${q(key(cur))} --shot ${S.shot}${S.shot === 'travel' ? ' --to ' + q(key(to)) : ''} --look ${S.look} --size ${w}x${h} --dur ${S.dur}${S.zoom ? ' --zoom ' + S.zoom : ''}${S.bearing !== 24 ? ' --bearing ' + S.bearing : ''}${S.lang !== 'both' ? ' --lang ' + S.lang : ''}${S.off.length ? ' --hide ' + S.off.join(',') : ''} --out pune.mp4`;
+}
+function paint() {
+  for (const [id, k] of [['look','look'], ['lang','lang'], ['frame','frame'], ['shots','shot']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === S[k]);
+  $('durv').textContent = S.dur + ' s'; $('zoomv').textContent = S.zoom > 0 ? '+' + S.zoom : S.zoom; $('bearingv').textContent = S.bearing + '°'; $('towrap').hidden = S.shot !== 'travel'; $('cmd').textContent = command(); save();
+}
+async function preview(sec) { if (busy || !P) return; paint(); await P.ready; if (busy) return; P.playing = false; P.shot(S.shot, cur, opts()); P.live = true; P.seek(sec ?? (['flyin','tilt','push'].includes(S.shot) ? S.dur : 0)); paint(); }
+function buttons(id, map, k, fn) { $(id).append(...Object.entries(map).map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = v; b.textContent = t; b.onclick = async () => { if (busy) return; S[k] = v; paint(); await fn(v); }; return b; })); }
+function layout() {
+  const m = $('map'), M = m.parentElement, W = M.clientWidth, H = M.clientHeight, r = { '9:16':9/16, '16:9':16/9, '1:1':1 }[S.frame];
+  if (!r) { m.style.width = m.style.height = '100%'; m.className = m.className.replace(' framed', ''); } else { const p = 20, h = Math.min(H - 2*p, (W - 2*p) / r); m.style.height = h + 'px'; m.style.width = h * r + 'px'; m.classList.add('framed'); }
+  P?.ready.then(() => P.map.resize());
+}
+function pick(p, box) { cur = p; S.place = key(p); $('q').value = p.n; $('results').replaceChildren(); preview(); msg(''); }
+function search() {
+  const R = P.find($('q').value).slice(0, 12);
+  $('results').replaceChildren(...R.map(p => { const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), c = document.createElement('small'); b.type = 'button'; s.textContent = p.n; if (p.mr && p.mr !== p.n) { const m = document.createElement('span'); m.textContent = p.mr; s.append(m); } c.textContent = p.cat; b.append(s, c); b.onclick = () => pick(p); li.append(b); return li; }));
+  if (!R.length && $('q').value.trim()) msg('No place with that name. You can also type a latitude, longitude pair.'); else msg('');
+}
+const savefile = async (blob, name) => {
+  if (window.PUNE_PACKED) { const d = await window.claude?.use('downloads'); if (!d) throw Error('Saving is not available in this view.'); await d.save({ filename: name, data: blob }); return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); };
+const fname = e => 'pune-' + cur.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + S.look + '.' + e;
+async function job(fn) { busy = true; P.playing = false; stop = false; for (const i of ['png', 'play']) $(i).disabled = true; try { await fn(); } catch (e) { msg(e.message); } finally { busy = false; for (const i of ['png', 'play']) $(i).disabled = false; $('mp4').textContent = 'Save MP4'; $('bar').hidden = true; P.live = true; } }
+
+buttons('look', LOOKS, 'look', async v => { await P.setTheme(v); if (v === 'satellite') { msg('Satellite photos load from Esri and need internet.'); } else msg(''); });
+buttons('lang', LANGS, 'lang', v => P.setLang(v));
+buttons('shots', SHOTS, 'shot', () => preview());
+buttons('frame', FRAMES, 'frame', () => { layout(); preview(); });
+$('layers').append(...Object.entries(LAYERS).map(([k, t]) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.id = 'lay-' + k; c.checked = !S.off.includes(k); c.onchange = () => { S.off = S.off.filter(x => x !== k).concat(c.checked ? [] : [k]); if (k === 'focus') { P.focusOn = c.checked; P.drawFocus(); } else P.toggle(k, c.checked); paint(); }; l.append(c, t); return l; }));
+for (const k of ['dur', 'zoom', 'bearing']) { $(k).value = S[k]; $(k).oninput = () => { S[k] = +$(k).value; preview(); }; }
+$('q').oninput = search; $('q').onfocus = () => $('q').select();
+$('q').onkeydown = e => { if (e.key === 'Enter') { const v = $('q').value, p = /^\s*-?[\d.]+\s*,/.test(v) ? P.place(v) : P.find(v)[0]; if (p) { if (!p.n) p.n = v.trim(); pick(p); } } if (e.key === 'Escape') $('results').replaceChildren(); };
+$('to').onchange = () => { const p = P.find($('to').value)[0]; if (p) { to = p; S.to = key(p); $('to').value = p.n; preview(); } else msg('No place with that name.'); };
+$('to').oninput = () => $('tolist').replaceChildren(...P.find($('to').value).slice(0, 8).map(p => { const o = document.createElement('option'); o.value = p.n; return o; }));
+$('play').onclick = async () => { if (P.playing) { P.playing = false; return; } P.shot(S.shot, cur, opts()); $('play').textContent = 'Stop'; await P.play(); $('play').textContent = 'Play move'; };
+$('png').onclick = () => job(async () => { msg('Rendering the still…'); const [w, h] = S.frame === 'full' ? [$('map').clientWidth * 2, $('map').clientHeight * 2] : SIZE[S.frame]; const b = await P.png(w, h); await savefile(b, fname('png')); msg(`Saved ${w} × ${h} still.`); });
+$('mp4').onclick = () => { if (busy) { stop = true; return; } job(async () => {
+  if (S.frame === 'full') { S.frame = '16:9'; layout(); paint(); }
+  const [w, h] = SIZE[S.frame]; $('mp4').textContent = 'Cancel'; $('bar').hidden = false; P.shot(S.shot, cur, opts()); const t0 = Date.now();
+  const b = await P.mp4(w, h, 30, k => { $('bar').firstChild.style.width = k * 100 + '%'; const left = (Date.now() - t0) / k * (1 - k) / 1000; msg(`Rendering ${Math.round(k * 100)}%, about ${left > 90 ? Math.round(left / 60) + ' min' : Math.ceil(left) + ' s'} left`); }, () => stop);
+  if (b) { await savefile(b, fname('mp4')); msg(`Saved ${w} × ${h}, ${S.dur} s, 30 fps.`); } else msg('Cancelled.'); }); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(command()); msg('Command copied.'); } catch { getSelection().selectAllChildren($('cmd')); msg('Press Ctrl+C to copy.'); } };
+addEventListener('resize', layout);
+
+(async () => {
+  paintSafe(); layout();
+  try {
+    P = window.pune = await PuneMap.create($('map'), { theme:S.look, lang:S.lang, hidden:S.off, focus:!S.off.includes('focus'), packed:!!window.PUNE_PACKED, progress:t => $('loadmsg').textContent = t });
+    cur = P.place(S.place) || P.place('shaniwar'); to = P.place(S.to) || P.place('parvati'); $('q').value = cur.n; $('to').value = to.n;
+    preview(); $('load').remove();
+  } catch (e) { $('loadmsg').textContent = /WebGL|context/i.test(e.message) ? 'This map needs WebGL. Turn on graphics acceleration in your browser.' : 'The map could not load: ' + e.message; }
+})();
+function paintSafe() { for (const [id, k] of [['look','look'], ['lang','lang'], ['frame','frame'], ['shots','shot']]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === S[k]); }
+}
+</script>
+</body>
+</html>
