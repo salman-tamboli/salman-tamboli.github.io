@@ -5,6 +5,7 @@ Procedural Blender scene: Shaniwar Wada, Delhi Darwaza at sunrise.
   blender -b --python build.py -- --test       stage-00 and stage-09 at 540x960 -> renders/test/
   blender -b --python build.py -- --all        all 10 stages at 1080x1920       -> renders/
   blender -b --python build.py -- --stage 5    one stage at 1080x1920           -> renders/
+  Add --samples 32 to any of these for a faster, slightly rougher render.
 
 Needs Blender 4.2 or newer. No add-ons, downloads, models or textures.
 Units are metres. The gate faces -Y, towards the camera.
@@ -37,7 +38,7 @@ N_TREES_BACK, N_TREES_FRONT, N_SHRUBS, N_GRASS, N_BIRDS = 28, 14, 40, 620, 72
 CAM_MAIN = dict(loc=(0.0, -54.0, 6.0), aim=(0.0, 0.0), lens=35.0, shift_y=0.0)
 CAM_HERO = dict(loc=(-3.0, -46.0, 2.6), aim=(-0.3, 0.0), lens=30.0, shift_y=0.05)
 
-SUN_AZIMUTH = math.radians(-138)   # clockwise from +Y: sun is front-left of the gate
+SUN_AZIMUTH = math.radians(-124)   # clockwise from +Y: sun is front-left of the gate
 SUN_ELEV_SKY, SUN_ELEV_HERO = math.radians(17), math.radians(13)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -916,7 +917,7 @@ def make_lights():
     # soft sky-bounce from the right, so the shaded sides are not black
     place("Fill", new_light("fill", "AREA", 1500, (0.72, 0.82, 1.0), shape="DISK", size=22.0),
           "Lights", (24, -26, 17), (math.radians(62), 0, math.radians(43)))
-    place("Arch_glow", new_light("arch", "POINT", 300, (1.0, 0.50, 0.17), shadow_soft_size=0.35), "Lights", (0, 0.35, 5.7))
+    place("Arch_glow", new_light("arch", "POINT", 800, (1.0, 0.50, 0.17), shadow_soft_size=0.35), "Lights", (0, 0.35, 5.7))
     hall = new_light("hall", "POINT", 160, (1.0, 0.52, 0.20), shadow_soft_size=0.3)
     for x in (-2.8, 0.0, 2.8):
         place("Hall_glow", hall, "Lights", (x, 1.2, GATE_HEIGHT + 2.6))
@@ -945,9 +946,9 @@ def set_sky(physical, elevation=SUN_ELEV_SKY, strength=1.0):
         hue = n.new("VectorMath", {"operation": "NORMALIZE"})   # keep sky hue, set brightness below
         n.put(hue.inputs[0], sky.outputs[0])
         up = sock(n.new("SeparateXYZ", Vector=ray).outputs, "Z")
-        ramp = n.ramp(up, [(0.00, (1.00, 0.52, 0.22)), (0.10, (1.00, 0.60, 0.33)), (0.22, (0.86, 0.60, 0.50)),
+        ramp = n.ramp(up, [(0.00, (1.00, 0.42, 0.13)), (0.12, (1.00, 0.52, 0.23)), (0.26, (0.90, 0.55, 0.42)),
                            (0.38, (0.46, 0.50, 0.63)), (0.70, (0.17, 0.29, 0.52))])
-        color = n.mix(0.30, ramp, hue.outputs[0])
+        color = n.mix(0.15, ramp, hue.outputs[0])
         cloud = n.noise(n.scaled(ray, (1.3, 1.3, 7.0)), 2.1, 7.0, 0.58)
         mask = n.math("MULTIPLY", n.ramp(cloud, [(0.50, 0.0), (0.74, 0.75)]),
                       n.ramp(up, [(0.02, 0.0), (0.14, 1.0), (0.50, 0.7), (0.8, 0.0)]))
@@ -1028,7 +1029,7 @@ def setup_render():
     r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGB"
     if not safe_set(scene.view_settings, "view_transform", "Filmic", "AgX"):
         print("WARNING: Filmic is not available, using", scene.view_settings.view_transform)
-    safe_set(scene.view_settings, "look", "Medium High Contrast", "AgX - Medium High Contrast", "None")
+    safe_set(scene.view_settings, "look", "High Contrast", "AgX - High Contrast", "None")
     e = scene.eevee
     for attr, values in {"shadow_pool_size": ("1024", "512"), "use_shadows": (True,), "volumetric_tile_size": ("4", "8"),
                          "volumetric_end": (160.0,), "volumetric_samples": (96,), "ray_tracing_method": ("SCREEN",),
@@ -1093,8 +1094,8 @@ def apply_stage(stage):
     safe_set(e, "use_fast_gi", gi)
     safe_set(e, "fast_gi_method", "GLOBAL_ILLUMINATION")
     set_value("AO", 1.0 if gi else 0.0)
-    set_value("LAMP", 9.0 if gi else 0.4)
-    set_value("WINDOW", 0.5 if gi else 0.0)
+    set_value("LAMP", 2.6 if gi else 0.4)
+    set_value("WINDOW", 0.03 if gi else 0.0)
     for name in ("Fill", "Arch_glow", "Hall_glow", "Hall_glow.001", "Hall_glow.002"):
         COL["Lights"].objects[name].hide_render = not gi
     set_value("WET", 1.0 if STAGE >= 5 else 0.0)
@@ -1103,13 +1104,13 @@ def apply_stage(stage):
     if STAGE >= 6:
         elev = SUN_ELEV_HERO if hero else SUN_ELEV_SKY
         set_sky(True, elev, 0.85 if hero else 1.0)
-        set_sun(elev, 6.2 if hero else 5.0, (1.0, 0.60, 0.30) if hero else (1.0, 0.70, 0.43), math.radians(1.0))
+        set_sun(elev, 9.5 if hero else 6.5, (1.0, 0.60, 0.30) if hero else (1.0, 0.70, 0.43), math.radians(1.0))
         LIGHT["fill"].energy = 1000
     else:
         set_sky(False)
         set_sun(math.radians(38), 2.6, (1.0, 0.97, 0.92), math.radians(6.0))
         LIGHT["fill"].energy = 1500
-    set_fog(0.0055 if hero else 0.0045)
+    set_fog(0.0030 if hero else 0.0038)
     scene.frame_set(120 if hero else 1)
 
 
@@ -1185,6 +1186,8 @@ def main():
     else:
         jobs, size, folder, samples = [], (1080, 1920), RENDER_DIR, 128
 
+    if "--samples" in args:
+        samples = int(args[args.index("--samples") + 1])
     results = [render_stage(s, *size, folder, samples) for s in jobs]
 
     scene = bpy.context.scene

@@ -1,0 +1,29 @@
+{
+  "place": "Shaniwar Wada",
+  "blender": "5.2.6 LTS",
+  "engine": "BLENDER_EEVEE",
+  "resolution": [
+    540,
+    960
+  ],
+  "build_seconds": 0.24,
+  "render_seconds": 110.85,
+  "stages": [
+    {
+      "stage": 0,
+      "name": "blockout",
+      "seconds": 19.88,
+      "exposure": -1.39,
+      "brightness": 0.447,
+      "file": "/home/user/salman-tamboli.github.io/shaniwar-wada-reel/renders/test/stage-00.png"
+    },
+    {
+      "stage": 9,
+      "name": "camera path",
+      "seconds": 90.97,
+      "exposure": -0.71,
+      "brightness": 0.438,
+      "file": "/home/user/salman-tamboli.github.io/shaniwar-wada-reel/renders/test/stage-09.png"
+    }
+  ]
+}
